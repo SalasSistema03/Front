@@ -24,10 +24,18 @@
       <div class="form-group col-2">
         <label class="form-label" for="">Usuario</label>
         <select class="form-control" v-model="usuarioSeleccionado">
-          <option value="">Seleccione</option>
+          <option value="">Todos los usuarios</option>
           <option v-for="usuario in usuarios" :key="usuario.id" :value="usuario.id">
             {{ usuario.username }}
           </option>
+        </select>
+      </div>
+      <div class="form-group col-2">
+        <label class="form-label" for="">¿Pertenece a inmobiliaria?</label>
+        <select class="form-control" v-model="perteneceInmobiliaria">
+          <option value="">Todos</option>
+          <option value="S">SI</option>
+          <option value="N">NO</option>
         </select>
       </div>
       <div class="form-group col-2">
@@ -104,6 +112,7 @@ const formAgenda = ref({})
 
 // FILTROS
 const usuarioSeleccionado = ref('')
+const perteneceInmobiliaria = ref('')
 const estado = ref(1)
 const fecha_fin = ref(null)
 const fecha_inicio = ref(null)
@@ -160,6 +169,7 @@ const listar = async () => {
   try {
     const form = {
       usuario: usuarioSeleccionado.value,
+      pertenece_a_inmobiliaria: perteneceInmobiliaria.value,
       estado: estado.value,
       fecha_fin: fecha_fin.value,
       fecha_inicio: fecha_inicio.value,
@@ -167,10 +177,6 @@ const listar = async () => {
       listado: 'listadoAgenda'
     }
 
-    if (form.usuario === null || form.usuario === '') {
-      showError('Debe seleccionar un usuario para listar la agenda')
-      return
-    }
     if (form.sector === '') {
       showError('Debe seleccionar un sector para listar la agenda')
       return
