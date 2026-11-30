@@ -12,7 +12,7 @@
             <option value="1">Venta</option>
             <option value="2">Alquiler</option>
             <option value="3">Folio</option>
-            <option value="4">Propietario</option>
+            <option v-if="permisoFiltrarPropietario" value="4">Propietario</option>
           </select>
         </div>
 

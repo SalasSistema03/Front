@@ -1,5 +1,5 @@
 import { ref, computed, onMounted, watch } from 'vue'
-import { buscarPropiedad, buscaPersona } from '../../Services/api/Atcl/AtclApi'
+import { buscarPropiedad, buscaPersona, verificarPermiso } from '../../Services/api/Atcl/AtclApi'
 import { useCalleAutocomplete } from './useCalleAutocomplete'
 import { useInmuebles } from './useInmuebles'
 import { useZona } from './useZona'
@@ -41,6 +41,7 @@ export function usePropiedadBusqueda() {
   const propietarioId = ref(null)
   const propietarioTexto = ref('')
   const sugerenciasPropietario = ref([])
+  const permisoFiltrarPropietario = ref(false)
   let timeoutBusquedaPropietario = null
   const propiedades = ref([])
   const buscando = ref(false)
@@ -246,6 +247,13 @@ export function usePropiedadBusqueda() {
     await cargarCalles()
     await cargarInmuebles()
     await cargarZonas()
+
+    try {
+      const response = await verificarPermiso('filtrarPropiedadPropietario')
+      permisoFiltrarPropietario.value = response?.data === true
+    } catch {
+      permisoFiltrarPropietario.value = false
+    }
   })
 
   return {
@@ -280,6 +288,7 @@ export function usePropiedadBusqueda() {
     propietarioId,
     propietarioTexto,
     sugerenciasPropietario,
+    permisoFiltrarPropietario,
     buscarPropietario,
     seleccionarPropietario,
     ocultarSugerenciasPropietario,
