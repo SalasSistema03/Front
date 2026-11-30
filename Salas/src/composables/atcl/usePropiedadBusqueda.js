@@ -1,5 +1,5 @@
-import { ref, computed, onMounted } from 'vue'
-import { buscarPropiedad } from '../../Services/api/Atcl/AtclApi'
+import { ref, computed, onMounted, watch } from 'vue'
+import { buscarPropiedad, buscaPersona } from '../../Services/api/Atcl/AtclApi'
 import { useCalleAutocomplete } from './useCalleAutocomplete'
 import { useInmuebles } from './useInmuebles'
 import { useZona } from './useZona'
@@ -38,10 +38,14 @@ export function usePropiedadBusqueda() {
   const hasta = ref('')
   const orden = ref('')
   const ampliar = ref('')
+  const propietarioId = ref(null)
+  const propietarioTexto = ref('')
+  const sugerenciasPropietario = ref([])
+  let timeoutBusquedaPropietario = null
   const propiedades = ref([])
   const buscando = ref(false)
   const haBuscado = ref(false)
-  const { handleApiError } = useToast()
+  const { handleApiError, showError } = useToast()
 
   const zonasFiltradas = computed(() => {
     if (!busquedaZonas.value) return zonas.value
@@ -131,8 +135,53 @@ export function usePropiedadBusqueda() {
     }, 250)
   }
 
+  // Búsqueda predictiva de propietarios en el padrón, reutilizando el endpoint existente.
+  const buscarPropietario = () => {
+    if (timeoutBusquedaPropietario) clearTimeout(timeoutBusquedaPropietario)
+
+    propietarioId.value = null
+    const texto = propietarioTexto.value.trim()
+    if (!texto) {
+      sugerenciasPropietario.value = []
+      return
+    }
+
+    timeoutBusquedaPropietario = setTimeout(async () => {
+      try {
+        const esDni = /^\d+$/.test(texto)
+        const params = esDni ? { dni: texto } : { apellido: texto }
+        const response = await buscaPersona(params)
+        sugerenciasPropietario.value = (Array.isArray(response.data) ? response.data : []).slice(0, 100)
+      } catch (error) {
+        handleApiError(error)
+        sugerenciasPropietario.value = []
+      }
+    }, 300)
+  }
+
+  const seleccionarPropietario = (persona) => {
+    propietarioId.value = persona.id
+    propietarioTexto.value = `${persona.apellido}, ${persona.nombre}`
+    sugerenciasPropietario.value = []
+  }
+
+  const ocultarSugerenciasPropietario = () => {
+    sugerenciasPropietario.value = []
+  }
+
+  const limpiarPropietario = () => {
+    propietarioId.value = null
+    propietarioTexto.value = ''
+    sugerenciasPropietario.value = []
+  }
+
   const filtrar = async () => {
     if (buscando.value) return
+
+    if (busqueda.value == 4 && !propietarioId.value) {
+      showError('Seleccione un propietario para realizar la búsqueda')
+      return
+    }
 
     const filtros = {
       busqueda: busqueda.value || null,
@@ -145,8 +194,9 @@ export function usePropiedadBusqueda() {
       habitaciones: habitaciones.value !== null && habitaciones.value !== undefined ? habitaciones.value : null,
       desde: desde.value || null,
       hasta: hasta.value || null,
-      orden: orden.value || null,
-      ampliar: ampliar.value ? 1 : 0
+      orden: busqueda.value == 4 ? null : orden.value || null,
+      ampliar: ampliar.value ? 1 : 0,
+      propietario_id: busqueda.value == 4 ? propietarioId.value : null
     }
 
     buscando.value = true
@@ -176,11 +226,21 @@ export function usePropiedadBusqueda() {
     hasta.value = null
     orden.value = null
     ampliar.value = false
+    limpiarPropietario()
   }
 
   const verPropiedad = (propiedad) => {
     window.open(`/propiedad-detalle/${propiedad.id}`, '_blank')
   }
+
+  // Al salir del modo Propietario se descarta la selección para no filtrar por error.
+  watch(busqueda, (nuevo) => {
+    if (nuevo == 4) {
+      orden.value = null
+    } else {
+      limpiarPropietario()
+    }
+  })
 
   onMounted(async () => {
     await cargarCalles()
@@ -217,6 +277,13 @@ export function usePropiedadBusqueda() {
     hasta,
     orden,
     ampliar,
+    propietarioId,
+    propietarioTexto,
+    sugerenciasPropietario,
+    buscarPropietario,
+    seleccionarPropietario,
+    ocultarSugerenciasPropietario,
+    limpiarPropietario,
     propiedades,
     buscando,
     haBuscado,

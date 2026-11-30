@@ -12,7 +12,40 @@
             <option value="1">Venta</option>
             <option value="2">Alquiler</option>
             <option value="3">Folio</option>
+            <option value="4">Propietario</option>
           </select>
+        </div>
+
+        <!-- PREDICTIVO DE PROPIETARIO (solo en modo Propietario) -->
+        <div v-if="busqueda == 4" class="form-group col-md-3 px-1">
+          <label for="input-propietario" class="form-label">Propietario</label>
+          <div class="position-relative">
+            <input
+              type="text"
+              class="form-control form-control-sm"
+              id="input-propietario"
+              placeholder="Buscar por apellido o DNI..."
+              v-model="propietarioTexto"
+              @input="buscarPropietario"
+              @blur="ocultarSugerenciasPropietario"
+              autocomplete="off"
+            />
+            <ul
+              v-if="sugerenciasPropietario.length"
+              class="list-group position-absolute w-100 shadow sugerencias-propietario"
+            >
+              <li
+                v-for="persona in sugerenciasPropietario"
+                :key="persona.id"
+                class="list-group-item list-group-item-action cursor-pointer py-2 small"
+                @mousedown.prevent="seleccionarPropietario(persona)"
+              >
+                <i class="bi bi-person-check text-primary me-2"></i>
+                {{ persona.apellido }}, {{ persona.nombre }}
+                <span class="text-muted fw-normal ms-1">({{ persona.documento || 'Sin DNI' }})</span>
+              </li>
+            </ul>
+          </div>
         </div>
         <div class="form-group col-md-2 px-1">
           <label for="input-codigo" class="form-label">Codigo</label>
@@ -25,7 +58,10 @@
         </div>
 
         <!--  INPUT DE CALLE CON COMPOSABLE -->
-        <div class="form-group col-md-4 px-1">
+        <div
+  class="form-group px-1"
+  :class="busqueda == 4 ? 'col-md-3' : 'col-md-4'"
+>
           <label for="input-calle" class="form-label">Calle</label>
           <div class="position-relative">
             <input
@@ -175,7 +211,7 @@
             v-model="hasta"
           />
         </div>
-        <div class="form-group col-md-2 px-1 align-self-end">
+        <div v-if="busqueda != 4" class="form-group col-md-2 px-1 align-self-end">
           <label for="">Ordenar por</label>
           <select class="form-select form-select-sm" v-model="orden">
             <option value="">Sin orden</option>
