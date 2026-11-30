@@ -3,6 +3,12 @@ $azulSalas: colorSalas.$azulSalas
 $verdeSalas: colorSalas.$verdeSalas
 $grisSalas: colorSalas.$grisSalas
 
+$estadoAlquilerAlquilada: red
+$estadoAlquilerEnAlquiler: $verdeSalas
+$estadoAlquilerCompartido: rgba($verdeSalas, 0.5)
+$estadoAlquilerPendiente: orange
+$estadoAlquilerReset: $azulSalas
+
 .atcl_contenedor_busqueda_propiedad
     border: 1px solid $azulSalas
     border-radius: 8px
@@ -70,19 +76,73 @@ $grisSalas: colorSalas.$grisSalas
 
 
 .atcl_tabla_busqueda_propiedad_estados_alquilada
-  color: red !important
+  color: $estadoAlquilerAlquilada !important
 
 .atcl_tabla_busqueda_propiedad_estados_en_alquiler
-  color: $verdeSalas !important
+  color: $estadoAlquilerEnAlquiler !important
 
 .atcl_tabla_busqueda_propiedad_estados_pendiente
-  color: orange !important
+  color: $estadoAlquilerPendiente !important
 
 .atcl_tabla_busqueda_propiedad_estados_reset
-  color: $azulSalas !important
+  color: $estadoAlquilerReset !important
 
 .atcl_tabla_busqueda_propiedad_estados_en_alquiler_compartido
-  color: rgba($verdeSalas, 0.5) !important
+  color: $estadoAlquilerCompartido !important
+
+/* Leyenda de estados del Código Alquiler en la tabla de búsqueda */
+.atcl_leyenda_estados
+  display: flex
+  flex-wrap: wrap
+  align-items: center
+  gap: 6px 10px
+  padding: 7px 12px
+  border: 1px solid rgba($azulSalas, 0.15)
+  border-radius: 8px
+  background: #f7faff
+  font-size: 0.78rem
+  color: #495057
+
+.atcl_leyenda_estados_titulo
+  margin-right: 2px
+  font-size: 0.7rem
+  font-weight: 700
+  letter-spacing: 0.03em
+  text-transform: uppercase
+  color: $azulSalas
+
+.atcl_leyenda_estado
+  display: inline-flex
+  align-items: center
+  gap: 6px
+  padding: 2px 9px
+  border: 1px solid rgba(0, 0, 0, 0.08)
+  border-radius: 999px
+  background: rgba(255, 255, 255, 0.85)
+  white-space: nowrap
+
+.atcl_leyenda_color
+  width: 10px
+  height: 10px
+  flex: 0 0 10px
+  border-radius: 50%
+  background-color: currentColor
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12)
+
+.atcl_leyenda_estado--en-alquiler .atcl_leyenda_color
+  background-color: $estadoAlquilerEnAlquiler
+
+.atcl_leyenda_estado--compartido .atcl_leyenda_color
+  background-color: $estadoAlquilerCompartido
+
+.atcl_leyenda_estado--alquilada .atcl_leyenda_color
+  background-color: $estadoAlquilerAlquilada
+
+.atcl_leyenda_estado--pendiente .atcl_leyenda_color
+  background-color: $estadoAlquilerPendiente
+
+.atcl_leyenda_estado--reset .atcl_leyenda_color
+  background-color: $estadoAlquilerReset
 
 /* carga de propiedad */
 .atcl_cargar_multimedia_tamaño

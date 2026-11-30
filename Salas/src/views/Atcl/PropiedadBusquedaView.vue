@@ -42,7 +42,9 @@
               >
                 <i class="bi bi-person-check text-primary me-2"></i>
                 {{ persona.apellido }}, {{ persona.nombre }}
-                <span class="text-muted fw-normal ms-1">({{ persona.documento || 'Sin DNI' }})</span>
+                <span class="text-muted fw-normal ms-1"
+                  >({{ persona.documento || 'Sin DNI' }})</span
+                >
               </li>
             </ul>
           </div>
@@ -58,10 +60,7 @@
         </div>
 
         <!--  INPUT DE CALLE CON COMPOSABLE -->
-        <div
-  class="form-group px-1"
-  :class="busqueda == 4 ? 'col-md-3' : 'col-md-4'"
->
+        <div class="form-group px-1" :class="busqueda == 4 ? 'col-md-3' : 'col-md-4'">
           <label for="input-calle" class="form-label">Calle</label>
           <div class="position-relative">
             <input
@@ -238,8 +237,29 @@
             <label class="form-check-label" for=""> Ampliar </label>
           </div>
         </div>
+        <div class="px-3 pb-2 col-6 pt-3">
+          <div class="atcl_leyenda_estados" aria-label="Referencias de estado del Código Alquiler">
+            <span class="atcl_leyenda_estados_titulo">Estado C.A</span>
+            <span class="atcl_leyenda_estado atcl_leyenda_estado--en-alquiler">
+              <i class="atcl_leyenda_color" aria-hidden="true"></i> En alquiler
+            </span>
+            <span class="atcl_leyenda_estado atcl_leyenda_estado--compartido">
+              <i class="atcl_leyenda_color" aria-hidden="true"></i> En alquiler compartido
+            </span>
+            <span class="atcl_leyenda_estado atcl_leyenda_estado--alquilada">
+              <i class="atcl_leyenda_color" aria-hidden="true"></i> Alquilada
+            </span>
+            <span class="atcl_leyenda_estado atcl_leyenda_estado--pendiente">
+              <i class="atcl_leyenda_color" aria-hidden="true"></i> Pendiente
+            </span>
+            <span class="atcl_leyenda_estado atcl_leyenda_estado--reset">
+              <i class="atcl_leyenda_color" aria-hidden="true"></i> Reset
+            </span>
+          </div>
+        </div>
       </form>
     </div>
+
     <div class="table-responsive atcl_contenedor_tabla px-3">
       <table class="table table-striped table-hover atcl_tabla_busqueda_propiedad">
         <thead>
@@ -319,8 +339,10 @@
             <td>{{ propiedad.banios || '' }}</td>
             <td>{{ propiedad.cochera || '-' }}</td>
             <td>{{ propiedad.mascota || '-' }}</td>
-            <td>{{ formatMoneda(propiedad.precio_alquiler_pesos, propiedad.precio_alquiler_dolar) }}</td>
-<td>{{ formatMoneda(propiedad.precio_venta_pesos, propiedad.precio_venta_dolar) }}</td>
+            <td>
+              {{ formatMoneda(propiedad.precio_alquiler_pesos, propiedad.precio_alquiler_dolar) }}
+            </td>
+            <td>{{ formatMoneda(propiedad.precio_venta_pesos, propiedad.precio_venta_dolar) }}</td>
             <td>
               <button class="btn btn-primary btn-sm w-100" @click="verPropiedad(propiedad)">
                 Ver
@@ -360,10 +382,10 @@ export default {
     }
 
     const formatMoneda = (pesos, dolar) => {
-  if (pesos) return `$${new Intl.NumberFormat('es-AR').format(pesos)}`
-  if (dolar) return `U$D ${new Intl.NumberFormat('es-AR').format(dolar)}`
-  return ''
-}
+      if (pesos) return `$${new Intl.NumberFormat('es-AR').format(pesos)}`
+      if (dolar) return `U$D ${new Intl.NumberFormat('es-AR').format(dolar)}`
+      return ''
+    }
     const onFilaInmuebleClick = (event, id) => {
       const tag = event.target.tagName.toLowerCase()
       // Si el click fue justo sobre el checkbox o el label, el navegador ya lo maneja solo (evita doble toggle)
@@ -426,7 +448,7 @@ export default {
       zonaDropdownRef,
       abrirZonas,
       onFilaZonaClick,
-       formatMoneda
+      formatMoneda,
     }
   },
 }
