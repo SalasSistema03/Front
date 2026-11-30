@@ -76,6 +76,23 @@
       </div>
 
       <div class="form-group col-2">
+        <label class="form-label" for="">Usuario</label>
+        <select class="form-control" v-model="usuarioMuestraSeleccionado">
+          <option value="">Todos los usuarios</option>
+          <option v-for="usuario in usuariosMuestra" :key="usuario.id" :value="usuario.id">
+            {{ usuario.username }}
+          </option>
+        </select>
+      </div>
+      <div class="form-group col-2">
+        <label class="form-label" for="">¿Pertenece a inmobiliaria?</label>
+        <select class="form-control" v-model="perteneceInmobiliariaMuestra">
+          <option value="">Todos</option>
+          <option value="S">SI</option>
+          <option value="N">NO</option>
+        </select>
+      </div>
+      <div class="form-group col-2">
         <label class="form-label" for="">Estado</label>
         <select class="form-control" v-model="estadoMuestra">
           <option value="1">Activo</option>
@@ -121,6 +138,9 @@ const permisoAgenda = ref(false)
 
 // FILTROS MUESTRA
 const sectorMuestraSeleccionado = ref('')
+const usuarioMuestraSeleccionado = ref('')
+const usuariosMuestra = ref([])
+const perteneceInmobiliariaMuestra = ref('')
 const fechaInicioMuestra = ref(null)
 const fechaFinMuestra = ref(null)
 const estadoMuestra = ref(1)
@@ -164,6 +184,24 @@ watch(sectorSeleccionado, async (nuevoSector) => {
   }
 })
 
+// WATCH SECTOR MUESTRA
+watch(sectorMuestraSeleccionado, async (nuevoSector) => {
+  usuarioMuestraSeleccionado.value = ''
+
+  if (!nuevoSector) {
+    usuariosMuestra.value = []
+    return
+  }
+
+  try {
+    const sectorId = nuevoSector === 'Alquiler' ? 3 : 2
+    const response = await UsuariosEnAgenda(sectorId)
+    usuariosMuestra.value = response.data
+  } catch (error) {
+    console.error('Error al traer usuarios de muestra', error)
+  }
+})
+
 // LISTAR
 const listar = async () => {
   try {
@@ -203,6 +241,8 @@ const listarMuestra = async () => {
   try {
     const form = {
       estado: estadoMuestra.value,
+      usuario: usuarioMuestraSeleccionado.value,
+      pertenece_a_inmobiliaria: perteneceInmobiliariaMuestra.value,
       fecha_fin: fechaFinMuestra.value,
       fecha_inicio: fechaInicioMuestra.value,
       sector: sectorMuestraSeleccionado.value,
