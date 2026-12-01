@@ -298,7 +298,7 @@ const PersonaAsignaAsesor = async () => {
 
 const asesoresToShow = computed(() => {
   // Si es admin (id 36) mostrar asesores con alquiler = 'S'
-  if (Number(currentUserId.value) === 36 || Number(currentUserId.value) === 32) {
+  if (Number(currentUserId.value) === 36 || Number(currentUserId.value) === 32 || Number(currentUserId.value) === 42 || Number(currentUserId.value) === 41) {
     return asesores.value.filter(asesor => asesor.alquiler === 'S')
   }
 
