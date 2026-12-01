@@ -1,8 +1,8 @@
 <template>
   <NavComponent titulo="Busqueda Propiedad"></NavComponent>
   <div>
-    <div class="px-3 pb-3">
-      <form class="row" autocomplete="off" @submit.prevent="filtrar">
+    <div class="px-3 pb-1">
+      <form class="row d-flex justify-content-between" autocomplete="off" @submit.prevent="filtrar">
         <div class="form-group col-md-2 px-1">
           <label for="input-tipo" class="form-label"
             >Busqueda <span class="text-danger">*</span></label
@@ -231,29 +231,32 @@
         <div class="form-group col-md-1 px-1 align-self-end mt-2" @click="limpiarCampos">
           <button type="button" class="btn btn-secondary btn-sm w-100">Limpiar</button>
         </div>
-        <div class="form-group col-1 mt-2">
+        <div class="form-group col-1 px-1">
           <div class="form-check form-switch mt-3">
             <input class="form-check-input mt-2" type="checkbox" value="" id="" v-model="ampliar" />
             <label class="form-check-label" for=""> Ampliar </label>
           </div>
         </div>
-        <div class="px-3 pb-2 col-6 pt-3">
+        <div class="px-1 pb-2 col-7 pt-2 d-flex justify-content-end">
           <div class="atcl_leyenda_estados" aria-label="Referencias de estado del Código Alquiler">
-            <span class="atcl_leyenda_estados_titulo">Estado C.A</span>
+            <!-- <span class="atcl_leyenda_estados_titulo">Estado C.A</span> -->
             <span class="atcl_leyenda_estado atcl_leyenda_estado--en-alquiler">
-              <i class="atcl_leyenda_color" aria-hidden="true"></i> En alquiler
+              <i class="atcl_leyenda_color" aria-hidden="true"></i> En Ofrecimiento
             </span>
             <span class="atcl_leyenda_estado atcl_leyenda_estado--compartido">
-              <i class="atcl_leyenda_color" aria-hidden="true"></i> En alquiler compartido
+              <i class="atcl_leyenda_color" aria-hidden="true"></i> En Ofrecimiento compartido
             </span>
             <span class="atcl_leyenda_estado atcl_leyenda_estado--alquilada">
-              <i class="atcl_leyenda_color" aria-hidden="true"></i> Alquilada
+              <i class="atcl_leyenda_color" aria-hidden="true"></i> Alquilada/Finalizada
             </span>
             <span class="atcl_leyenda_estado atcl_leyenda_estado--pendiente">
               <i class="atcl_leyenda_color" aria-hidden="true"></i> Pendiente
             </span>
             <span class="atcl_leyenda_estado atcl_leyenda_estado--reset">
               <i class="atcl_leyenda_color" aria-hidden="true"></i> Reset
+            </span>
+            <span class="atcl_leyenda_estado atcl_leyenda_estado--baja">
+              <i class="atcl_leyenda_color" aria-hidden="true"></i> Baja
             </span>
           </div>
         </div>
@@ -296,18 +299,20 @@
         </tbody>
         <tbody v-else v-for="propiedad in propiedades" :key="propiedad.id">
           <tr>
-            <td class="">{{ propiedad.cod_venta || '' }}</td>
-            <td
-              :class="{
-                atcl_tabla_busqueda_propiedad_estados_alquilada:
-                  propiedad.estado_alquiler === 'ALQUILADA',
-                atcl_tabla_busqueda_propiedad_estados_en_alquiler:
-                  propiedad.estado_alquiler === 'EN ALQUILER',
-                atcl_tabla_busqueda_propiedad_estados_pendiente:
-                  propiedad.estado_alquiler === 'PENDIENTE',
+            <!-- <td class="">{{ propiedad.cod_venta || '' }}</td> -->
+            <td :class="{atcl_tabla_busqueda_propiedad_estados_alquilada: propiedad.estado_venta === 'FINALIZADA',
+                atcl_tabla_busqueda_propiedad_estados_en_alquiler: propiedad.estado_venta === 'EN VENTA',
+                atcl_tabla_busqueda_propiedad_estados_pendiente: propiedad.estado_venta === 'PENDIENTE',
+                atcl_tabla_busqueda_propiedad_estados_reset: propiedad.estado_venta === 'RESET',
+                atcl_tabla_busqueda_propiedad_estados_en_alquiler_compartido: propiedad.estado_venta === 'EN VENTA COMPARTIDA',
+                atcl_tabla_busqueda_propiedad_estados_baja: propiedad.estado_venta === 'BAJA' || propiedad.estado_venta === 'BAJA TEMPORAL',
+            }">{{ propiedad.cod_venta || '' }}</td>
+            <td :class="{ atcl_tabla_busqueda_propiedad_estados_alquilada: propiedad.estado_alquiler === 'ALQUILADA',
+                atcl_tabla_busqueda_propiedad_estados_en_alquiler:propiedad.estado_alquiler === 'EN ALQUILER',
+                atcl_tabla_busqueda_propiedad_estados_pendiente: propiedad.estado_alquiler === 'PENDIENTE',
                 atcl_tabla_busqueda_propiedad_estados_reset: propiedad.estado_alquiler === 'RESET',
-                atcl_tabla_busqueda_propiedad_estados_en_alquiler_compartido:
-                  propiedad.estado_alquiler === 'EN ALQUILER COMPARTIDO',
+                atcl_tabla_busqueda_propiedad_estados_en_alquiler_compartido: propiedad.estado_alquiler === 'EN ALQUILER COMPARTIDO',
+                atcl_tabla_busqueda_propiedad_estados_baja: propiedad.estado_alquiler === 'BAJA' || propiedad.estado_alquiler === 'BAJA TEMPORAL',
               }"
             >
               {{ propiedad.cod_alquiler || '-' }}
@@ -356,7 +361,7 @@
 </template>
 
 <script>
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, watch, onMounted, onUnmounted } from 'vue'
 import NavComponent from '../../components/NavComponent.vue'
 import { usePropiedadBusqueda } from '../../composables/atcl/usePropiedadBusqueda'
 
@@ -372,6 +377,12 @@ export default {
 
   setup() {
     const base = usePropiedadBusqueda()
+
+    watch(base.propiedades, (propiedades) => {
+      propiedades.forEach((propiedad) => {
+        console.log('propiedad.estado_venta:', propiedad)
+      })
+    })
 
     // ---------- Tipo Inmueble ----------
     const mostrarInmuebles = ref(false)
