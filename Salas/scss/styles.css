@@ -439,6 +439,73 @@
   color: rgba(0, 175, 154, 0.5) !important;
 }
 
+.atcl_tabla_busqueda_propiedad_estados_baja {
+  color: #000 !important;
+}
+
+/* Leyenda de estados del Código Alquiler en la tabla de búsqueda */
+.atcl_leyenda_estados {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 7px 12px;
+  border: 1px solid rgba(0, 85, 185, 0.15);
+  border-radius: 8px;
+  background: #f7faff;
+  font-size: 0.78rem;
+  color: #495057;
+}
+
+.atcl_leyenda_estados_titulo {
+  margin-right: 2px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: rgb(0, 85, 185);
+}
+
+.atcl_leyenda_estado {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 9px;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  white-space: nowrap;
+}
+
+.atcl_leyenda_color {
+  width: 10px;
+  height: 10px;
+  flex: 0 0 10px;
+  border-radius: 50%;
+  background-color: currentColor;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+
+.atcl_leyenda_estado--en-alquiler .atcl_leyenda_color {
+  background-color: rgba(0, 175, 154, 0.96);
+}
+
+.atcl_leyenda_estado--compartido .atcl_leyenda_color {
+  background-color: rgba(0, 175, 154, 0.5);
+}
+
+.atcl_leyenda_estado--alquilada .atcl_leyenda_color {
+  background-color: red;
+}
+
+.atcl_leyenda_estado--pendiente .atcl_leyenda_color {
+  background-color: orange;
+}
+
+.atcl_leyenda_estado--reset .atcl_leyenda_color {
+  background-color: rgb(0, 85, 185);
+}
+
 /* carga de propiedad */
 .atcl_cargar_multimedia_tamaño {
   height: 40vh !important;
