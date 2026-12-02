@@ -193,27 +193,37 @@ $grisSalas: colorSalas.$grisSalas
     white-space: normal
     line-height: 1.1
     &:nth-child(1)
-      width: 5%
+      width: 4%
     &:nth-child(2)
-      width: 15%
+      width: 14%
     &:nth-child(3)
-      width: 11%
-    &:nth-child(4)
-      width: 11%
-    &:nth-child(5)
       width: 10%
+    &:nth-child(4)
+      width: 10%
+    &:nth-child(5)
+      width: 11%
     &:nth-child(6)
       width: 6%
     &:nth-child(7)
       width: 5%
     &:nth-child(8)
-      width: 10%
+      width: 9%
     &:nth-child(9)
       width: 9%
     &:nth-child(10)
-      width: 9%
+      width: 8%
     &:nth-child(11)
       width: 9%
+    &:last-child
+      width: 44px
+      white-space: nowrap
+      overflow: visible
+      text-overflow: clip
+  // Achicamos los inputs de la tabla de carga para que entren las 12 columnas
+  td .form-control-sm
+    height: 24px
+    font-size: 0.72rem
+    padding: 0.1rem 0.15rem
 
 .x-small
   font-size: 0.70rem
@@ -235,13 +245,13 @@ $grisSalas: colorSalas.$grisSalas
   max-width: 160px
 
 .expensa_col-fecha
-  min-width: 130px
+  min-width: 95px
 
 .expensa_col-periodo
-  min-width: 70px
+  min-width: 52px
 
 .expensa_col-anio
-  min-width: 70px
+  min-width: 52px
 
 // Botón de guardar más intuitivo (verde claro, cambia a verde oscuro al confirmar)
 .expensa_btn-guardar

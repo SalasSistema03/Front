@@ -1,5 +1,5 @@
 <template>
-    <BaseModal :show="show" size="xl" @close="cerrarModal" :backdrop="'static'">
+    <BaseModal :show="show" size="fullscreen" @close="cerrarModal" :backdrop="'static'">
         <template #title>
             <i class="bi bi-file-earmark-spreadsheet text-primary me-2"></i> Carga de Broches de Expensas
         </template>
@@ -60,16 +60,17 @@
                             <th class="text-center">Año</th>
                             <th class="text-center text-nowrap">Extraordinaria</th>
                             <th class="text-center text-nowrap">Ordinaria</th>
+                            <th class="text-center text-nowrap">Redondeo</th>
                             <th class="text-center text-nowrap">Total</th>
                             <th class="text-center text-nowrap">Acción</th>
                         </tr>
                     </thead>
                     <tbody>
                         <tr v-if="buscando">
-                            <td colspan="11" class="py-4 text-center text-muted">Buscando unidades...</td>
+                            <td colspan="12" class="py-4 text-center text-muted">Buscando unidades...</td>
                         </tr>
                         <tr v-else-if="unidadesEncontradas.length === 0">
-                            <td colspan="11" class="py-4 text-center text-muted">Use los filtros de arriba para buscar unidades.</td>
+                            <td colspan="12" class="py-4 text-center text-muted">Use los filtros de arriba para buscar unidades.</td>
                         </tr>
 
                         <tr v-else v-for="(unidad, index) in unidadesEncontradas" :key="unidad.id_unidad">
@@ -110,6 +111,11 @@
                                 <input type="number" step="0.01"
                                     class="form-control form-control-sm shadow-none px-1 text-end"
                                     v-model="unidad.input_ordinaria" @input="calcularTotal(unidad)">
+                            </td>
+                            <td>
+                                <input type="number" step="0.01"
+                                    class="form-control form-control-sm shadow-none px-1 text-end"
+                                    v-model="unidad.input_redondeo" @input="calcularTotal(unidad)">
                             </td>
                             <td>
                                 <input type="number" step="0.01"
@@ -194,6 +200,7 @@ const buscarUnidades = async () => {
             input_anio: '2026',
             input_extraordinaria: 0,
             input_ordinaria: 0,
+            input_redondeo: 0,
             input_total: 0
         }));
 
@@ -207,7 +214,8 @@ const buscarUnidades = async () => {
 const calcularTotal = (unidad) => {
     const extra = parseFloat(unidad.input_extraordinaria) || 0;
     const ord = parseFloat(unidad.input_ordinaria) || 0;
-    unidad.input_total = (extra + ord).toFixed(2); // Redondea a 2 decimales
+    const redondeo = parseFloat(unidad.input_redondeo) || 0;
+    unidad.input_total = (extra + ord + redondeo).toFixed(2);
 };
 
 const guardarFila = async (unidad) => {
@@ -226,6 +234,7 @@ const guardarFila = async (unidad) => {
         vencimiento: unidad.input_vencimiento,
         importe_extraordinaria: Number(unidad.input_extraordinaria),
         importe_ordinaria: Number(unidad.input_ordinaria),
+        importe_redondeo: Number(unidad.input_redondeo),
         total: Number(unidad.input_total),
         periodo: unidad.input_periodo,
         anio: unidad.input_anio,
