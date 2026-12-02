@@ -50,7 +50,7 @@
             <input type="text" id="piso" class="form-control form-control-sm" autocomplete="off" placeholder="1"
               v-model="form.piso" :disabled="soloLectura" />
           </div>
-          <div class="col-md-1 form-group">
+          <div class="col-md-2 form-group">
             <label for="departamento">Departamento</label>
             <input type="text" id="departamento" class="form-control form-control-sm" autocomplete="off" placeholder="A"
               v-model="form.departamento" :disabled="soloLectura" />
@@ -65,10 +65,20 @@
               </option>
             </select>
           </div>
-          <div class="col-md-1 form-group">
+          <div class="col-md-2 form-group">
             <label for="folio">Folio</label>
             <input id="folio" type="number" class="form-control form-control-sm" autocomplete="off" placeholder="1234"
               v-model.number="form.folio" :disabled="soloLectura" />
+          </div>
+          <div class="col-md-2 form-group">
+            <label for="m2-lote">m² Lote</label>
+            <input id="m2-lote" type="number" step="0.01" min="0" class="form-control form-control-sm"
+              autocomplete="off" placeholder="Ej: 500" v-model.number="form.m2Lote" :disabled="soloLectura" />
+          </div>
+          <div class="col-md-2 form-group">
+            <label for="m2-cub">m² Cub.</label>
+            <input id="m2-cub" type="number" step="0.01" min="0" class="form-control form-control-sm"
+              autocomplete="off" placeholder="Ej: 300" v-model.number="form.m2Cub" :disabled="soloLectura" />
           </div>
 
         </div>
@@ -129,7 +139,7 @@
             <label for="tipo-tasacion">Tipo Tasacion</label>
             <select id="tipo-tasacion" class="form-control form-control-sm" v-model="form.tipoTasacion"
               :disabled="soloLectura">
-              <option value="">Seleccione un tipo de tasacion</option>
+              <option value="">Seleccione tasacion</option>
               <option v-for="tipo in TipoTasacion" :key="tipo" :value="tipo">
                 {{ tipo }}
               </option>
@@ -285,6 +295,8 @@ const form = reactive({
   departamento: '',
   localidadId: '',
   folio: null,
+  m2Lote: null,
+  m2Cub: null,
   propietarioId: null,
   propietario: '',
   ingreso: '',
@@ -406,6 +418,8 @@ const resetForm = () => {
   form.departamento = ''
   form.localidadId = ''
   form.folio = null
+  form.m2Lote = null
+  form.m2Cub = null
   form.propietarioId = null
   form.propietario = ''
   form.ingreso = ''
@@ -433,6 +447,8 @@ const cargarDatosEdicion = (datos) => {
   form.departamento = datos.departamento || ''
   form.localidadId = datos.id_localidad || datos.localidad?.id || ''
   form.folio = datos.folio || null
+  form.m2Lote = datos.m2_lote ?? null
+  form.m2Cub = datos.m2_cub ?? null
   form.fecha = datos.fecha ? String(datos.fecha).slice(0, 10) : null
 
   const propRel = datos.propietario_relacion
