@@ -704,10 +704,16 @@
                   :min="formCriterios.desde" />
               </div>
 
-              <div class="col-md-12 mt-2">
+              <div class="col-md-6 mt-2">
                 <button :disabled="!permisoCriteriosActivos || criteriosCargando" type="button"
                   class="btn btn-sm btn-primary w-100 mt-2" @click="submitCriteriosActivos()">
                   {{ criteriosCargando ? 'Listando...' : 'Listar' }}
+                </button>
+              </div>
+              <div class="col-md-6 mt-2">
+                <button :disabled="criteriosCargando" type="button"
+                  class="btn btn-sm btn-outline-secondary w-100 mt-2" @click="limpiarFiltrosCriterios()">
+                  Limpiar filtros
                 </button>
               </div>
 
@@ -1531,6 +1537,27 @@ const submitCriteriosActivos = async () => {
     criteriosBuscado.value = true
     criteriosCargando.value = false
   }
+}
+
+// Limpia los filtros del formulario de criterios activos y oculta los resultados.
+const limpiarFiltrosCriterios = () => {
+  formCriterios.value = {
+    asesor_id: '',
+    estado: '',
+    zona_id: '',
+    tipo: '',
+    cantidad_dormitorios: '',
+    precio_minimo: '',
+    precio_maximo: '',
+    desde: '',
+    hasta: '',
+    sector: props.sector,
+    pertenece: 'criteriosActivos',
+  }
+  zonasSeleccionadas.value = []
+  inmueblesSeleccionados.value = []
+  criteriosListado.value = []
+  criteriosBuscado.value = false
 }
 
 const submitListadoCaptadores = async () => {
