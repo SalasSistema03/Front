@@ -311,6 +311,7 @@
 
       <!-- INCLUSIÓN DE LOS MODALES EXTERNOS (Se mantienen igual) -->
       <ModalPropiedadComodidades :estados-generales="estadosGenerales"
+        :tasacion-seleccionada="tasacionSeleccionada"
         @update:comodidades="formData.comodidades = $event"></ModalPropiedadComodidades>
       <ModalPropiedadDescripcion @update:descripcion="formData.descripcion = $event"></ModalPropiedadDescripcion>
       <ModalPropiedadVenta :estados-venta="estadosVenta" :captadores-internos="captadoresInternos" :asesores="asesores"

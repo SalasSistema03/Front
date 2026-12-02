@@ -163,6 +163,10 @@ const props = defineProps({
   propiedadUpdate: {
     type: Object,
     default: null
+  },
+  tasacionSeleccionada: {
+    type: Object,
+    default: null
   }
 
 })
@@ -179,6 +183,17 @@ watch(() => props.propiedadUpdate, (newValue) => {
     Object.assign(comodidades, propertyUpdateFormState(newValue).comodidades)
   }
 }, { immediate: true })
+
+// Precargar m² Lote y m² Cub. desde la tasación seleccionada (solo si vienen definidos)
+watch(() => props.tasacionSeleccionada, (tasacion) => {
+  if (!tasacion) return
+  if (tasacion.m2_lote !== null && tasacion.m2_lote !== undefined && tasacion.m2_lote !== '') {
+    comodidades.lotes = Math.round(Number(tasacion.m2_lote))
+  }
+  if (tasacion.m2_cub !== null && tasacion.m2_cub !== undefined && tasacion.m2_cub !== '') {
+    comodidades.lote_cubierto = Math.round(Number(tasacion.m2_cub))
+  }
+})
 // Observar cambios y emitir automáticamente
 watch(comodidades, (newValue) => {
   emit('update:comodidades', { ...newValue })

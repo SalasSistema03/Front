@@ -72,12 +72,12 @@
           </div>
           <div class="col-md-2 form-group">
             <label for="m2-lote">m² Lote</label>
-            <input id="m2-lote" type="number" step="0.01" min="0" class="form-control form-control-sm"
+            <input id="m2-lote" type="number" step="1" min="0" class="form-control form-control-sm"
               autocomplete="off" placeholder="Ej: 500" v-model.number="form.m2Lote" :disabled="soloLectura" />
           </div>
           <div class="col-md-2 form-group">
             <label for="m2-cub">m² Cub.</label>
-            <input id="m2-cub" type="number" step="0.01" min="0" class="form-control form-control-sm"
+            <input id="m2-cub" type="number" step="1" min="0" class="form-control form-control-sm"
               autocomplete="off" placeholder="Ej: 300" v-model.number="form.m2Cub" :disabled="soloLectura" />
           </div>
 
@@ -447,8 +447,8 @@ const cargarDatosEdicion = (datos) => {
   form.departamento = datos.departamento || ''
   form.localidadId = datos.id_localidad || datos.localidad?.id || ''
   form.folio = datos.folio || null
-  form.m2Lote = datos.m2_lote ?? null
-  form.m2Cub = datos.m2_cub ?? null
+  form.m2Lote = datos.m2_lote !== null && datos.m2_lote !== undefined && datos.m2_lote !== '' ? Math.round(Number(datos.m2_lote)) : null
+  form.m2Cub = datos.m2_cub !== null && datos.m2_cub !== undefined && datos.m2_cub !== '' ? Math.round(Number(datos.m2_cub)) : null
   form.fecha = datos.fecha ? String(datos.fecha).slice(0, 10) : null
 
   const propRel = datos.propietario_relacion
@@ -486,6 +486,8 @@ watch(
 
 const guardarTasacion = async () => {
   const datosTasacion = { ...form, fecha: form.fecha || null, id_calle: calleId.value }
+  datosTasacion.m2Lote = datosTasacion.m2Lote === null || datosTasacion.m2Lote === '' ? null : Math.round(Number(datosTasacion.m2Lote))
+  datosTasacion.m2Cub = datosTasacion.m2Cub === null || datosTasacion.m2Cub === '' ? null : Math.round(Number(datosTasacion.m2Cub))
   guardando.value = true
   try {
     if (props.tasacionData?.id) {
