@@ -44,6 +44,11 @@
           @click="currentForm = 'listado_captadores'" v-if="sector === 'Venta'">
           Listar Captadores
         </div>
+
+        <div class="btn w-100 btn-sm mb-2" :class="currentForm === 'listado_redes_sociales' ? 'btn-primary' : 'btn-light'"
+          @click="currentForm = 'listado_redes_sociales'" v-if="sector === 'Venta'">
+          Listado redes sociales
+        </div>
       </div>
       <h5 class="mb-4" v-if="sector === 'Venta'">Listados Asesores</h5>
       <div>
@@ -610,6 +615,42 @@
         </div>
       </div>
 
+      <div v-if="currentForm === 'listado_redes_sociales'" class="form-section">
+        <div class="card border-primary mx-2">
+          <div class="card-header bg-transparent border-primary">
+            <label>Listado redes sociales</label>
+          </div>
+          <div class="card-body text-primary form-group">
+            <div class="row">
+              <div class="col-md-4 p-1">
+                <label class="form-label">Código</label>
+                <input type="number" class="form-control form-control-sm" v-model="formRedesSociales.codigo"
+                  placeholder="Todos" />
+              </div>
+
+              <div class="col-md-4 p-1">
+                <label class="form-label">Desde</label>
+                <input type="date" class="form-control form-control-sm" v-model="formRedesSociales.desde"
+                  :max="formRedesSociales.hasta" />
+              </div>
+
+              <div class="col-md-4 p-1">
+                <label class="form-label">Hasta</label>
+                <input type="date" class="form-control form-control-sm" v-model="formRedesSociales.hasta"
+                  :min="formRedesSociales.desde" />
+              </div>
+
+              <div class="col-md-12 mt-2">
+                <button type="button" class="btn btn-sm btn-primary w-100 mt-2" @click="submitListadoRedesSociales()"
+                  :disabled="!permiso">
+                  Listar
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div v-if="currentForm === 'criterios_activos'" class="form-section">
         <div class="card border-primary mx-2">
           <div class="card-header bg-transparent border-primary">
@@ -973,6 +1014,25 @@ const permisoPropietarios = computed(() =>
 
 // === NUEVAS VARIABLES PARA EL FILTRO Y SELECCIÓN ===
 const filtroCampos = ref('')
+
+const formRedesSociales = ref({
+  codigo: '',
+  desde: '',
+  hasta: '',
+  sector: props.sector,
+  pertenece: 'listadoRedesSociales',
+})
+
+const submitListadoRedesSociales = async () => {
+  const { desde, hasta } = formRedesSociales.value
+  if (desde && hasta && desde > hasta) {
+    showError('El rango de fechas es inválido')
+    return
+  }
+  formActual.value = { ...formRedesSociales.value }
+  await nextTick()
+  listadoPropiedadRef.value?.generarPdf()
+}
 
 // Computed para campos filtrados
 const camposFiltrados = computed(() => {
