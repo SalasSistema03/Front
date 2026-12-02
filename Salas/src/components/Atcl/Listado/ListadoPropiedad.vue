@@ -617,6 +617,7 @@
           </div>
           <div class="card-body text-primary form-group">
             <div class="row">
+
               <div class="col-md-3">
                 <label>Asesores</label>
                 <select class="form-control form-control-sm" v-model="formCriterios.asesor_id">
@@ -627,8 +628,8 @@
                 </select>
               </div>
 
-              <div class="form-group col-md-3 px-1">
-                <label for="input-zona" class="form-label">Zona</label>
+              <div class="col-md-3 px-1">
+                <label>Zona</label>
                 <div class="position-relative">
                   <input type="text" class="form-control form-control-sm" placeholder="Buscar zona..."
                     v-model="valorInputZonas" @focus="abrirZonas" @blur="cerrarZonas" />
@@ -647,7 +648,7 @@
                 </div>
               </div>
               <div class="form-group col-md-3 px-1">
-                <label for="input-Inmueble" class="form-label">Tipo Inmueble</label>
+                <label>Tipo Inmueble</label>
                 <div class="position-relative">
                   <input type="text" class="form-control form-control-sm" placeholder="Buscar tipo inmueble..."
                     v-model="valorInputInmuebles" @focus="abrirInmuebles" @blur="cerrarInmuebles" />
@@ -666,23 +667,23 @@
                 </div>
               </div>
               <div class="form-group col-md-3 px-1">
-                <label class="form-label">Dormitorio</label>
+                <label>Dormitorio</label>
                 <input type="number" placeholder="3 Dorm" class="form-control form-control-sm"
                   v-model="formCriterios.cantidad_dormitorios" />
               </div>
-              <div class="form-group col-md-3">
+              <div class="form-group col-md-2">
                 <label class="form-group">Precio Minimo</label>
                 <input type="text" inputmode="numeric" class="form-control form-control-sm" placeholder="$"
                   :value="formatearMonto(formCriterios.precio_minimo)"
                   @input="actualizarMontoCriterios($event, 'precio_minimo')" />
               </div>
-              <div class="form-group col-md-3">
+              <div class="form-group col-md-2">
                 <label class="form-group">Precio Maximo</label>
                 <input type="text" inputmode="numeric" class="form-control form-control-sm" placeholder="$"
                   :value="formatearMonto(formCriterios.precio_maximo)"
                   @input="actualizarMontoCriterios($event, 'precio_maximo')" />
               </div>
-              <div class="form-group col-md-3">
+              <div class="form-group col-md-2">
                 <label class="form-group">Estado</label>
                 <select class="form-select form-select-sm" v-model="formCriterios.estado">
                   <option value="">Seleccione un estado</option>
@@ -692,10 +693,27 @@
                 </select>
               </div>
 
-              <div class="col-md-12 mt-2">
+              <div class="form-group col-md-3 px-1">
+                <label>Desde</label>
+                <input type="date" class="form-control form-control-sm" v-model="formCriterios.desde"
+                  :max="formCriterios.hasta" />
+              </div>
+              <div class="form-group col-md-3 px-1">
+                <label>Hasta</label>
+                <input type="date" class="form-control form-control-sm" v-model="formCriterios.hasta"
+                  :min="formCriterios.desde" />
+              </div>
+
+              <div class="col-md-6 mt-2">
                 <button :disabled="!permisoCriteriosActivos || criteriosCargando" type="button"
                   class="btn btn-sm btn-primary w-100 mt-2" @click="submitCriteriosActivos()">
                   {{ criteriosCargando ? 'Listando...' : 'Listar' }}
+                </button>
+              </div>
+              <div class="col-md-6 mt-2">
+                <button :disabled="criteriosCargando" type="button"
+                  class="btn btn-sm btn-outline-secondary w-100 mt-2" @click="limpiarFiltrosCriterios()">
+                  Limpiar filtros
                 </button>
               </div>
 
@@ -1290,6 +1308,8 @@ const formCriterios = ref({
   cantidad_dormitorios: '',
   precio_minimo: '',
   precio_maximo: '',
+  desde: '',
+  hasta: '',
   sector: props.sector,
   pertenece: 'criteriosActivos',
 })
@@ -1517,6 +1537,27 @@ const submitCriteriosActivos = async () => {
     criteriosBuscado.value = true
     criteriosCargando.value = false
   }
+}
+
+// Limpia los filtros del formulario de criterios activos y oculta los resultados.
+const limpiarFiltrosCriterios = () => {
+  formCriterios.value = {
+    asesor_id: '',
+    estado: '',
+    zona_id: '',
+    tipo: '',
+    cantidad_dormitorios: '',
+    precio_minimo: '',
+    precio_maximo: '',
+    desde: '',
+    hasta: '',
+    sector: props.sector,
+    pertenece: 'criteriosActivos',
+  }
+  zonasSeleccionadas.value = []
+  inmueblesSeleccionados.value = []
+  criteriosListado.value = []
+  criteriosBuscado.value = false
 }
 
 const submitListadoCaptadores = async () => {
