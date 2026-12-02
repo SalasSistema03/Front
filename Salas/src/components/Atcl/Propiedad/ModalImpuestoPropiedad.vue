@@ -92,10 +92,15 @@ const listaImpuestos = computed(() => {
   if (!Array.isArray(grupos) || grupos.length === 0) return []
 
   const resultado = []
+  const vistos = new Set()
   grupos.forEach((grupo) => {
     const folio = grupo.folio || '-'
     if (Array.isArray(grupo.impuestos)) {
       grupo.impuestos.forEach((imp) => {
+        // Evita repetir el mismo impuesto cuando aparece en varios folios
+        const claveUnica = [imp.tipo, imp.partida, imp.clave, imp.administra].join('|')
+        if (vistos.has(claveUnica)) return
+        vistos.add(claveUnica)
         resultado.push({
           ...imp,
           folio: folio
