@@ -27,10 +27,11 @@
           <div v-for="(item, idx) in items" :key="idx" class="mb-3 ps-2">
             <!-- Datos del criterio -->
             <div class="d-flex flex-wrap gap-3 small mb-1">
-              <span><strong>Fecha:</strong> {{ item.cliente?.fecha_criterio_venta ?? '-' }}</span>
+              <span><strong>Fecha:</strong> {{ formatDate(obtenerUltimaFecha(item.historial_total) ?? item.cliente?.fecha_criterio_venta) || '-' }}</span>
               <span><strong>Tipo Inmueble:</strong> {{ item.cliente?.inmueble ?? '-' }}</span>
               <span><strong>Cant. Dormitorios:</strong> {{ item.cliente?.cant_dormitorios ?? '-' }}</span>
               <span><strong>Precio Hasta:</strong> {{ item.cliente?.precio_hasta ?? '-' }}</span>
+              <span><strong>Asesor:</strong> {{ asesorNombre || '-' }}</span>
             </div>
 
             <hr class="my-1">
@@ -41,10 +42,10 @@
               <div class="conv-contenedor" style="height:320px; overflow-y: auto; overflow-x: hidden;">
                 <div v-for="(h, hi) in item.historial_total" :key="hi" class="row conv-fila">
                   <div class="col-9 conv-mensaje">- {{ h.mensaje }}</div>
-                  <div class="col-3 conv-fecha text-end text-muted small">{{ h.fecha_hora }}</div>
+                  <div class="col-3 conv-fecha text-end text-muted small">{{ formatearFechaHora(h.fecha_hora) }}</div>
                   <template v-if="h.devolucion">
                     <div class="col-9 conv-devolucion ps-5">Devolución: {{ h.devolucion }}</div>
-                    <div class="col-3 conv-devolucion text-end text-muted small">{{ h.fecha_devolucion }}</div>
+                    <div class="col-3 conv-devolucion text-end text-muted small">{{ formatearFechaHora(h.fecha_devolucion) }}</div>
                   </template>
                 </div>
               </div>
@@ -65,18 +66,43 @@
 import { ref, watch, computed } from 'vue'
 import BaseModal from '@/components/base/BaseModal.vue'
 import { ObtenerConversacionesCriterio } from '@/Services/api/Atcl/AtclApi'
+import { useDateFormatter } from '@/composables/useDateFormatter'
 
 const props = defineProps({
   show: { type: Boolean, default: false },
   fila: { type: Object, default: null },
+  asesorNombre: { type: String, default: '' },
 })
 
 const emit = defineEmits(['close'])
+
+const { formatDate } = useDateFormatter()
 
 const cargando = ref(false)
 const datosTotales = ref(null)
 
 const tituloCliente = computed(() => props.fila?.cliente ?? '')
+
+// Formatea "YYYY-MM-DD HH:MM:SS" a "DD/MM/YYYY HH:MM:SS" conservando la hora.
+const formatearFechaHora = (valor) => {
+  if (!valor) return '-'
+  const [fecha, hora] = String(valor).split(' ')
+  const fechaFormateada = formatDate(fecha)
+  return hora ? `${fechaFormateada} ${hora}` : fechaFormateada
+}
+
+// Devuelve la fecha (parte de día) más reciente del historial, considerando
+// tanto la conversación (fecha_hora) como su devolución (fecha_devolucion).
+const obtenerUltimaFecha = (historial) => {
+  if (!Array.isArray(historial) || historial.length === 0) return null
+  let maximo = ''
+  for (const h of historial) {
+    for (const valor of [h?.fecha_hora, h?.fecha_devolucion]) {
+      if (valor && String(valor) > maximo) maximo = String(valor)
+    }
+  }
+  return maximo ? maximo.split(' ')[0] : null
+}
 
 const cargar = async () => {
   if (!props.fila) return
