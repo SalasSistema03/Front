@@ -162,7 +162,8 @@ const props = defineProps({
     edificios: { type: Array, required: true },
     empresas: { type: Array, required: true },
     mes: { type: [Number, String], default: '' },
-    anio: { type: [Number, String], default: '' }
+    anio: { type: [Number, String], default: '' },
+    refreshTrigger: { type: Number, default: 0 }
 });
 
 const emit = defineEmits(['close', 'recargar', 'editar']);
@@ -183,6 +184,13 @@ watch(() => props.show, (isOpen) => {
     if (isOpen) {
         unidadesEncontradas.value = [];
         filtros.value = { folio: '', empresa: '', edificio: '', administrador: '' };
+    }
+});
+
+// Refrescar búsqueda cuando el padre indique (ej: tras editar en ModalEditarBroche)
+watch(() => props.refreshTrigger, () => {
+    if (props.show) {
+        buscarUnidades();
     }
 });
 
