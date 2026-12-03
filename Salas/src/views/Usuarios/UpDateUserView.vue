@@ -174,11 +174,16 @@
                       </div>
                     </div>
                   </div>
+                  <!-- Permisos de notificación de turnos (dentro del scroll de Turnos) -->
+                  <div v-if="permiso.menu === 'Turnos'" class="mt-2 text-start">
+                    <PermisosNotificacionTurnos :usuario-id="selectedUserId" />
+                  </div>
                 </div>
 
               </div>
             </div>
           </div>
+
         </div>
 
       </div>
@@ -204,6 +209,7 @@
 <script setup>
 import { ref } from 'vue' // <-- Asegúrate de importar ref
 import NavComponent from '../../components/NavComponent.vue'
+import PermisosNotificacionTurnos from '@/components/Turnero/PermisosNotificacionTurnos.vue'
 import { useUsuarioUpdate } from '@/composables/usuario/useUsuarioUpdate'
 // Importa tu servicio y alertas (ajusta la ruta según la ubicación real de tu archivo)
 import { DescargarPdfPermisosService } from '@/Services/api/Usuario/userApi.js'
