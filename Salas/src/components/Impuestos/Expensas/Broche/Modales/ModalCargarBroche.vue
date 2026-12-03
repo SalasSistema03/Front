@@ -160,7 +160,9 @@ import { buscarBrochesService, guardarBrocheService } from '@/Services/api/Impue
 const props = defineProps({
     show: { type: Boolean, required: true },
     edificios: { type: Array, required: true },
-    empresas: { type: Array, required: true }
+    empresas: { type: Array, required: true },
+    mes: { type: [Number, String], default: '' },
+    anio: { type: [Number, String], default: '' }
 });
 
 const emit = defineEmits(['close', 'recargar']);
@@ -189,20 +191,27 @@ watch(() => props.show, (isOpen) => {
 const buscarUnidades = async () => {
     buscando.value = true;
     try {
-        const response = await buscarBrochesService(filtros.value);
+        const response = await buscarBrochesService({
+            ...filtros.value,
+            mes: props.mes,
+            anio: props.anio
+        });
 
-        // Mapeamos los resultados para agregarles las propiedades reactivas del formulario
-        // (Asignamos julio 2026 por defecto para ahorrarle tiempo al usuario)
-        unidadesEncontradas.value = response.data.data.map(u => ({
-            ...u,
-            input_vencimiento: '2026-07-15',
-            input_periodo: '07',
-            input_anio: '2026',
-            input_extraordinaria: 0,
-            input_ordinaria: 0,
-            input_redondeo: 0,
-            input_total: 0
-        }));
+        // Mapeamos los resultados: si la unidad ya tiene broche para el mes filtrado,
+        // precargamos sus datos; si no, dejamos la fecha vacía y los importes en 0.
+        unidadesEncontradas.value = response.data.data.map(u => {
+            const tieneBroche = u.broche_vencimiento !== null && u.broche_vencimiento !== undefined && u.broche_vencimiento !== '';
+            return {
+                ...u,
+                input_vencimiento: tieneBroche ? String(u.broche_vencimiento).slice(0, 10) : '',
+                input_periodo: tieneBroche ? (u.broche_periodo ?? 0) : 0,
+                input_anio: tieneBroche ? (u.broche_anio ?? 0) : 0,
+                input_extraordinaria: tieneBroche ? (u.broche_extraordinaria ?? 0) : 0,
+                input_ordinaria: tieneBroche ? (u.broche_ordinaria ?? 0) : 0,
+                input_redondeo: tieneBroche ? (u.broche_redondeo ?? 0) : 0,
+                input_total: tieneBroche ? (u.broche_total ?? 0) : 0
+            };
+        });
 
     } catch (error) {
         alertas.error('Error al realizar la búsqueda.');

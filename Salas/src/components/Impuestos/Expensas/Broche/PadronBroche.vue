@@ -130,7 +130,8 @@
 
 
     <ModalCargarBroche v-if="mostrarModalCarga" :show="mostrarModalCarga" :edificios="listaEdificios"
-        :empresas="listaEmpresas" @close="mostrarModalCarga = false" @recargar="obtenerBroches" />
+        :empresas="listaEmpresas" :mes="filtros.mes" :anio="filtros.anio" @close="mostrarModalCarga = false"
+        @recargar="obtenerBroches" />
 
     <ModalExportarBroche v-if="mostrarModalExportar" :show="mostrarModalExportar" :empresas="listaEmpresas"
         :mes="filtros.mes" :anio="filtros.anio" @close="mostrarModalExportar = false" />
