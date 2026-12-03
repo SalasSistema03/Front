@@ -126,15 +126,15 @@
                             <td class="text-center">
                                 <button type="button"
                                     class="btn btn-sm d-inline-flex align-items-center justify-content-center shadow-sm"
-                                    :class="unidad._guardadoConExito ? 'btn-success text-white' : 'btn-outline-primary'"
+                                    :class="unidad.tieneBroche ? 'btn-outline-primary' : 'btn-outline-primary'"
                                     style="width: 30px; height: 30px; padding: 0; border-radius: 4px;"
-                                    @click="guardarFila(unidad)"
-                                    :disabled="guardandoId === unidad.id_unidad || unidad._guardadoConExito"
-                                    :title="unidad._guardadoConExito ? 'Broche cargado' : 'Guardar broche'"
-                                    :aria-label="unidad._guardadoConExito ? 'Broche cargado' : 'Guardar broche'">
+                                    @click="unidad.tieneBroche ? abrirEditar(unidad) : guardarFila(unidad)"
+                                    :disabled="guardandoId === unidad.id_unidad || (unidad.tieneBroche && !unidad.broche_id)"
+                                    :title="unidad.tieneBroche ? 'Editar broche' : 'Guardar broche'"
+                                    :aria-label="unidad.tieneBroche ? 'Editar broche' : 'Guardar broche'">
                                     <span v-if="guardandoId === unidad.id_unidad"
                                         class="spinner-border spinner-border-sm text-primary"></span>
-                                    <i v-else :class="unidad._guardadoConExito ? 'bi bi-check2-circle text-white' : 'bi bi-save2'"
+                                    <i v-else :class="unidad.tieneBroche ? 'bi bi-pencil-square' : 'bi bi-save2'"
                                         style="font-size: 1.1rem;"></i>
                                 </button>
                             </td>
@@ -165,7 +165,7 @@ const props = defineProps({
     anio: { type: [Number, String], default: '' }
 });
 
-const emit = defineEmits(['close', 'recargar']);
+const emit = defineEmits(['close', 'recargar', 'editar']);
 
 const buscando = ref(false);
 const guardandoId = ref(null); // Para saber qué fila específica estamos guardando
@@ -203,6 +203,8 @@ const buscarUnidades = async () => {
             const tieneBroche = u.broche_vencimiento !== null && u.broche_vencimiento !== undefined && u.broche_vencimiento !== '';
             return {
                 ...u,
+                broche_id: tieneBroche ? u.broche_id : null,
+                tieneBroche: tieneBroche,
                 input_vencimiento: tieneBroche ? String(u.broche_vencimiento).slice(0, 10) : '',
                 input_periodo: tieneBroche ? (u.broche_periodo ?? 0) : 0,
                 input_anio: tieneBroche ? (u.broche_anio ?? 0) : 0,
@@ -273,6 +275,25 @@ const guardarFila = async (unidad) => {
     } finally {
         guardandoId.value = null;
     }
+};
+
+const abrirEditar = (unidad) => {
+    // Emitimos el evento con los datos necesarios para que el padre abra ModalEditarBroche
+    emit('editar', {
+        id_broche: unidad.broche_id,
+        folio: unidad.folio,
+        nombre: unidad.nombre,
+        direccion: unidad.direccion_edificio,
+        altura: unidad.altura_edificio,
+        unidad: unidad.unidad,
+        vencimientobroche: unidad.input_vencimiento,
+        periodo: unidad.input_periodo,
+        anio: unidad.input_anio,
+        extraordinaria: unidad.input_extraordinaria,
+        ordinaria: unidad.input_ordinaria,
+        redondeo: unidad.input_redondeo,
+        total: unidad.input_total
+    });
 };
 
 const cerrarModal = () => {

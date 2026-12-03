@@ -131,7 +131,7 @@
 
     <ModalCargarBroche v-if="mostrarModalCarga" :show="mostrarModalCarga" :edificios="listaEdificios"
         :empresas="listaEmpresas" :mes="filtros.mes" :anio="filtros.anio" @close="mostrarModalCarga = false"
-        @recargar="obtenerBroches" />
+        @recargar="obtenerBroches" @editar="abrirModalEditarDesdeCarga" />
 
     <ModalExportarBroche v-if="mostrarModalExportar" :show="mostrarModalExportar" :empresas="listaEmpresas"
         :mes="filtros.mes" :anio="filtros.anio" @close="mostrarModalExportar = false" />
@@ -234,6 +234,10 @@ const abrirModalCarga = () => mostrarModalCarga.value = true;
 const abrirModalExportar = () => mostrarModalExportar.value = true;
 const abrirModalEditar = (broche) => {
     console.log("DATOS DEL BROCHE A EDITAR:", JSON.parse(JSON.stringify(broche)));
+    brocheSeleccionado.value = broche;
+    mostrarModalEditar.value = true;
+};
+const abrirModalEditarDesdeCarga = (broche) => {
     brocheSeleccionado.value = broche;
     mostrarModalEditar.value = true;
 };
