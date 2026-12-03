@@ -134,7 +134,7 @@
         @recargar="obtenerBroches" @editar="abrirModalEditarDesdeCarga" :refresh-trigger="refreshTriggerCarga" />
 
     <ModalExportarBroche v-if="mostrarModalExportar" :show="mostrarModalExportar" :empresas="listaEmpresas"
-        :mes="filtros.mes" :anio="filtros.anio" @close="mostrarModalExportar = false" />
+        :edificios="listaEdificios" :mes="filtros.mes" :anio="filtros.anio" @close="mostrarModalExportar = false" />
 
     <ModalEditarBroche v-if="mostrarModalEditar" :show="mostrarModalEditar" :broche="brocheSeleccionado"
         @close="mostrarModalEditar = false" @recargar="recargarTrasEdicion" />
