@@ -59,18 +59,30 @@
               <option value="">SELECCIONE</option>
               <option value="EFECTIVO">EFECTIVO</option>
               <option value="TRANSFERENCIA">TRANSFERENCIA</option>
+              <option value="DEPOSITO">DEPOSITO</option>
               <option value="CHEQUE">CHEQUE</option>
             </select>
           </div>
-          <div class="col-md-8" v-if="form.facturacion === 'TRANSFERENCIA'">
+          <div class="col-md-8" v-if="requiereDatosBancarios">
             <label class="form-label small text-muted fw-bold mb-1"> CBU</label>
             <input type="text" class="form-control form-control-sm shadow-sm border-secondary-subtle"
               v-model="form.numero_cbu" @input="buscarBancoPorCbu" placeholder="Ingrese CBU (ej: 007...)" required />
           </div>
-          <div class="col-md-12" v-if="form.facturacion === 'TRANSFERENCIA'">
+          <div class="col-md-12" v-if="requiereDatosBancarios">
             <label class="form-label small text-muted fw-bold mb-1"> BANCO</label>
             <input type="text" class="form-control form-control-sm shadow-sm border-secondary-subtle bg-light"
               v-model="form.banco" readonly placeholder="Se autocompleta con los primeros dígitos del CBU" disabled />
+          </div>
+          <div class="col-md-6" v-if="esDeposito">
+            <label class="form-label small text-muted fw-bold mb-1"> Titular</label>
+            <input type="text" class="form-control form-control-sm shadow-sm border-secondary-subtle"
+              v-model="form.titular" placeholder="Ingrese el titular de la cuenta" required />
+          </div>
+          <div class="col-md-6" v-if="esDeposito">
+            <label class="form-label small text-muted fw-bold mb-1"> CUIT</label>
+            <input type="text" class="form-control form-control-sm shadow-sm border-secondary-subtle"
+              v-model="form.cuit" maxlength="13" inputmode="numeric" @input="formatearCuitInput"
+              placeholder="Ingrese CUIT (ej: 20-12345678-9)" required />
           </div>
 
         </div>
@@ -124,7 +136,25 @@ const form = ref({
   numero_cbu: '',
   banco: '',
   id_banco: null,
+  titular: '',
+  cuit: '',
 })
+
+// Visibilidad de los campos bancarios según el método de facturación
+/**
+ * Indica si el método de facturación seleccionado es depósito bancario.
+ * @returns {boolean}
+ */
+const esDeposito = computed(() => form.value.facturacion === 'DEPOSITO')
+
+/**
+ * Indica si el método seleccionado requiere CBU y banco.
+ * Transferencia y depósito comparten esos datos.
+ * @returns {boolean}
+ */
+const requiereDatosBancarios = computed(() =>
+  ['TRANSFERENCIA', 'DEPOSITO'].includes(form.value.facturacion),
+)
 
 // Variables para el buscador interactivo de calles
 const textoBuscadorCalle = ref('')
@@ -157,6 +187,8 @@ onMounted(() => {
     form.value.id_banco = props.consorcio.bancos?.id || props.consorcio.id_banco || null
     form.value.facturacion = props.consorcio.metodo_pago || ''
     form.value.numero_cbu = props.consorcio.numero_cbu || ''
+    form.value.titular = props.consorcio.titular || ''
+    form.value.cuit = props.consorcio.cuit || ''
     // Modo Edición: Precargamos los datos
     form.value.id = props.consorcio.id
     form.value.nombre = props.consorcio.nombre_consorcio
@@ -193,7 +225,7 @@ onMounted(() => {
     }
   } else {
     // Modo Nuevo: Limpiamos el formulario por seguridad
-    form.value = { id: null, nombre: '', calle: '', altura: '', administrador: '', facturacion: '', numero_cbu: '', banco: '', id_banco: null }
+    form.value = { id: null, nombre: '', calle: '', altura: '', administrador: '', facturacion: '', numero_cbu: '', banco: '', id_banco: null, titular: '', cuit: '' }
     textoBuscadorCalle.value = ''
   }
 
@@ -228,7 +260,30 @@ const ocultarBuscadorConRetraso = () => {
   }, 200)
 }
 
+/**
+ * Formatea en tiempo real el input de CUIT con el patrón XX-XXXXXXXX-X (máximo 11 dígitos).
+ *
+ * @param {Event} event Evento de entrada del input de CUIT.
+ */
+const formatearCuitInput = (event) => {
+  const digitos = String(event.target.value || '').replace(/\D/g, '').slice(0, 11)
+  let formateado = digitos
+
+  if (digitos.length > 10) {
+    formateado = `${digitos.slice(0, 2)}-${digitos.slice(2, 10)}-${digitos.slice(10)}`
+  } else if (digitos.length > 2) {
+    formateado = `${digitos.slice(0, 2)}-${digitos.slice(2)}`
+  }
+
+  form.value.cuit = formateado
+  event.target.value = formateado
+}
+
 // --- GUARDAR CAMBIOS (POST o PUT) ---
+/**
+ * Valida el formulario y envía la creación o actualización del consorcio.
+ * @returns {Promise<void>}
+ */
 const guardarConsorcio = async () => {
   // 1. Validaciones básicas
   /* console.log(form.value) */
@@ -236,16 +291,35 @@ const guardarConsorcio = async () => {
     alertas.error('Por favor, complete todos los campos y seleccione una calle válida de la lista.')
     return
   }
-  if (form.value.facturacion === 'TRANSFERENCIA' && !form.value.banco) {
+  // Transferencia y depósito comparten la validación de CBU y banco.
+  const esTransferencia = form.value.facturacion === 'TRANSFERENCIA'
+  const esDepositoSeleccionado = form.value.facturacion === 'DEPOSITO'
+  const usaDatosBancarios = esTransferencia || esDepositoSeleccionado
+
+  if (usaDatosBancarios && !form.value.banco) {
     alertas.error('Por favor, verifique el CBU')
     return
   }
-  if (form.value.facturacion === 'TRANSFERENCIA' && form.value.numero_cbu.length !== 22) {
+  if (usaDatosBancarios && form.value.numero_cbu.length !== 22) {
     alertas.error('Por favor, el CBU debe tener 22 números')
+    return
+  }
+  if (esDepositoSeleccionado && !String(form.value.titular).trim()) {
+    alertas.error('Por favor, ingrese el titular de la cuenta para el depósito.')
+    return
+  }
+  if (esDepositoSeleccionado && !String(form.value.cuit).trim()) {
+    alertas.error('Por favor, ingrese el CUIT del titular para el depósito.')
+    return
+  }
+  // Validamos que el CUIT contenga exactamente 11 dígitos numéricos sin importar los guiones
+  if (esDepositoSeleccionado && String(form.value.cuit).replace(/\D/g, '').length !== 11) {
+    alertas.error('El CUIT debe tener 11 dígitos (ej: 20-12345678-9).')
     return
   }
 
   // 2. Preparamos el payload exacto que pide tu backend (Postman)
+  // Para DEPOSITO se conservan los datos bancarios y se agregan titular y CUIT.
   const payload = {
     nombre: form.value.nombre,
     calle: form.value.calle,
@@ -253,9 +327,11 @@ const guardarConsorcio = async () => {
     administra: form.value.administrador, // Tu backend lo espera como 'administra', y en el post de carga como 'administrador'. Usamos administra para unificar si ya ajustaste tu backend, o le pasas ambos para estar seguro.
     metodo_pago: form.value.facturacion,
     facturacion: form.value.facturacion,
-    numero_cbu: form.value.facturacion === 'TRANSFERENCIA' ? form.value.numero_cbu : null,
-    banco: form.value.facturacion === 'TRANSFERENCIA' ? form.value.banco : null,
-    id_banco: form.value.facturacion === 'TRANSFERENCIA' ? form.value.id_banco : null,
+    numero_cbu: usaDatosBancarios ? form.value.numero_cbu : null,
+    banco: usaDatosBancarios ? form.value.banco : null,
+    id_banco: usaDatosBancarios ? form.value.id_banco : null,
+    titular: esDepositoSeleccionado ? form.value.titular : null,
+    cuit: esDepositoSeleccionado ? form.value.cuit : null,
   }
 
   // (Parche temporal por si tu backend crear usa 'administrador' y actualizar usa 'administra')
