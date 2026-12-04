@@ -90,6 +90,11 @@ const generarDocumento = async () => {
     return;
   }
 
+  if (!form.value.administrador && !form.value.consorcio) {
+    alertas.error('Por favor, seleccione al menos un administrador o un consorcio.');
+    return;
+  }
+
   cargandoPdf.value = true;
   try {
     // 1. Pedimos el PDF binario al backend
