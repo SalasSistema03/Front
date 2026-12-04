@@ -130,13 +130,14 @@
 
 
     <ModalCargarBroche v-if="mostrarModalCarga" :show="mostrarModalCarga" :edificios="listaEdificios"
-        :empresas="listaEmpresas" @close="mostrarModalCarga = false" @recargar="obtenerBroches" />
+        :empresas="listaEmpresas" :mes="filtros.mes" :anio="filtros.anio" @close="mostrarModalCarga = false"
+        @recargar="obtenerBroches" @editar="abrirModalEditarDesdeCarga" :refresh-trigger="refreshTriggerCarga" />
 
     <ModalExportarBroche v-if="mostrarModalExportar" :show="mostrarModalExportar" :empresas="listaEmpresas"
-        :mes="filtros.mes" :anio="filtros.anio" @close="mostrarModalExportar = false" />
+        :edificios="listaEdificios" :mes="filtros.mes" :anio="filtros.anio" @close="mostrarModalExportar = false" />
 
     <ModalEditarBroche v-if="mostrarModalEditar" :show="mostrarModalEditar" :broche="brocheSeleccionado"
-        @close="mostrarModalEditar = false" @recargar="obtenerBroches" />
+        @close="mostrarModalEditar = false" @recargar="recargarTrasEdicion" />
 
     <ModalObservacionesBroche 
         v-if="mostrarModalObservaciones" 
@@ -165,6 +166,9 @@ const mostrarModalEditar = ref(false);
 const brocheSeleccionado = ref(null);
 const mostrarModalObservaciones = ref(false);
 const textoObservacion = ref('');
+
+// Trigger para refrescar ModalCargarBroche tras editar
+const refreshTriggerCarga = ref(0);
 
 const broches = ref([]);
 const listaEdificios = ref([]);
@@ -235,6 +239,14 @@ const abrirModalEditar = (broche) => {
     console.log("DATOS DEL BROCHE A EDITAR:", JSON.parse(JSON.stringify(broche)));
     brocheSeleccionado.value = broche;
     mostrarModalEditar.value = true;
+};
+const abrirModalEditarDesdeCarga = (broche) => {
+    brocheSeleccionado.value = broche;
+    mostrarModalEditar.value = true;
+};
+const recargarTrasEdicion = () => {
+    obtenerBroches();
+    refreshTriggerCarga.value++;
 };
 const abrirModalObservaciones = (observacion) => {
     textoObservacion.value = observacion;

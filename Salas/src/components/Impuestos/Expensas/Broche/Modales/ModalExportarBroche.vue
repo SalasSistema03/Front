@@ -18,12 +18,24 @@
 
         <div class="col-md-12">
           <label class="form-label small text-muted fw-bold mb-1">Administrador</label>
-          <select class="form-select form-select-sm shadow-sm" v-model="form.administrador">
-            <option value="">Seleccione un administrador...</option>
-            <option v-for="emp in empresas" :key="emp.id" :value="emp.id">
-              {{ emp.nombre }}
-            </option>
-          </select>
+          <SelectPredictivo
+            v-model="form.administrador"
+            :items="empresas"
+            label-key="nombre"
+            placeholder="Todos los administradores..."
+            class="textoPredictivoBrochExpensas"
+          />
+        </div>
+
+        <div class="col-md-12">
+          <label class="form-label small text-muted fw-bold mb-1">Consorcio</label>
+          <SelectPredictivo
+            v-model="form.consorcio"
+            :items="edificios"
+            label-key="nombre_consorcio"
+            placeholder="Todos los consorcios..."
+            class="textoPredictivoEdificioBrochExpensas"
+          />
         </div>
       </div>
     </template>
@@ -40,12 +52,14 @@
 <script setup>
 import { ref, onMounted } from 'vue';
 import BaseModal from '@/components/base/BaseModal.vue';
+import SelectPredictivo from '@/components/base/SelectPredictivo.vue';
 import { alertas } from '@/utils/alertas';
 import { descargarPdfBrocheService } from '@/Services/api/Impuestos/expensasApi.js';
 
 const props = defineProps({
   show: { type: Boolean, required: true },
   empresas: { type: Array, required: true },
+  edificios: { type: Array, default: () => [] },
   mes: { type: [Number, String], default: '' },
   anio: { type: [Number, String], default: '' }
 });
@@ -56,7 +70,8 @@ const cargandoPdf = ref(false);
 const form = ref({
   mes: '',
   anio: '',
-  administrador: ''
+  administrador: '',
+  consorcio: ''
 });
 
 onMounted(() => {
@@ -75,13 +90,19 @@ const generarDocumento = async () => {
     return;
   }
 
+  if (!form.value.administrador && !form.value.consorcio) {
+    alertas.error('Por favor, seleccione al menos un administrador o un consorcio.');
+    return;
+  }
+
   cargandoPdf.value = true;
   try {
     // 1. Pedimos el PDF binario al backend
     const response = await descargarPdfBrocheService({
       mes: form.value.mes,
       anio: form.value.anio,
-      administrador: form.value.administrador || null
+      administrador: form.value.administrador || null,
+      consorcio: form.value.consorcio || null
     });
 
     // 2. Creamos un Blob de tipo PDF con la respuesta

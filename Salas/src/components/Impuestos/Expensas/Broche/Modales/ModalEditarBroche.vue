@@ -29,16 +29,22 @@
                         placeholder="Año">
                 </div>
 
-                <div class="col-md-6">
+                <div class="col-md-4">
                     <label class="form-label small text-muted fw-bold mb-1">Extraordinaria</label>
                     <input type="number" step="0.01" class="form-control form-control-sm shadow-sm text-end"
                            v-model="form.extraordinaria" @input="calcularTotal">
                 </div>
 
-                <div class="col-md-6">
+                <div class="col-md-4">
                     <label class="form-label small text-muted fw-bold mb-1">Ordinaria</label>
                     <input type="number" step="0.01" class="form-control form-control-sm shadow-sm text-end"
-                        v-model="  form.ordinaria" @input="calcularTotal">
+                        v-model="form.ordinaria" @input="calcularTotal">
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label small text-muted fw-bold mb-1">Redondeo</label>
+                    <input type="number" step="0.01" class="form-control form-control-sm shadow-sm text-end"
+                        v-model="form.redondeo" @input="calcularTotal">
                 </div>
 
                 <div class="col-md-12 mt-3">
@@ -98,13 +104,15 @@ const form = ref({
     anio: props.broche?.anio || '',
     extraordinaria: Number(props.broche?.extraordinaria) || 0,
     ordinaria: Number(props.broche?.ordinaria) || 0,
+    redondeo: Number(props.broche?.redondeo) || 0,
     total: Number(props.broche?.total) || 0
 });
 
 const calcularTotal = () => {
     const extra = parseFloat(form.value.extraordinaria) || 0;
     const ord = parseFloat(form.value.ordinaria) || 0;
-    form.value.total = (extra + ord).toFixed(2);
+    const redon = parseFloat(form.value.redondeo) || 0;
+    form.value.total = (extra + ord + redon).toFixed(2);
 };
 
 // Función de formateo reutilizable
@@ -124,6 +132,7 @@ const guardarCambios = async () => {
             anio: form.value.anio,
             importe_extraordinaria: Number(form.value.extraordinaria),
             importe_ordinaria: Number(form.value.ordinaria),
+            importe_redondeo: Number(form.value.redondeo),
             total: Number(form.value.total)
         };
 
