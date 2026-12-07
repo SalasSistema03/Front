@@ -44,13 +44,9 @@
 
           <div class="col-md-12">
             <label class="form-label small text-muted fw-bold mb-1">Administrador</label>
-            <select class="form-select form-select-sm shadow-sm border-secondary-subtle" v-model="form.administrador"
-              required>
-              <option value="" disabled>Seleccione un administrador...</option>
-              <option v-for="admin in listaAdministradores" :key="admin.id" :value="String(admin.id)">
-                {{ admin.nombre }}
-              </option>
-            </select>
+            <!-- Predictivo: filtra por nombre y guarda el id del administrador elegido en form.administrador -->
+            <SelectPredictivo v-model="form.administrador" :items="listaAdministradores" label-key="nombre"
+              placeholder="Escribí para buscar un administrador..." />
           </div>
           <div class="col-md-4">
             <label class="form-label small text-muted fw-bold mb-1"> Facturacion</label>
@@ -106,6 +102,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import BaseModal from '@/components/base/BaseModal.vue'
+import SelectPredictivo from '@/components/base/SelectPredictivo.vue'
 import { alertas } from '@/utils/alertas'
 import {
   crearEdificioService,
@@ -194,7 +191,7 @@ onMounted(() => {
     form.value.nombre = props.consorcio.nombre_consorcio
     form.value.altura = props.consorcio.altura
 
-    // Convertimos a String para asegurar que el <select> lo tome (como hicimos con Unidades)
+    // Convertimos a String por consistencia con el valor que emite SelectPredictivo (id del administrador)
     form.value.administrador = String(props.consorcio.id_administrador_consorcio)
 
     // Para la calle, seteamos el input visual
