@@ -158,6 +158,12 @@
           <input id="rep-comodidades" type="text" class="form-control form-control-sm" :value="form.comodidades"
             disabled />
         </div>
+        <div class="col-md-2 form-group d-flex align-items-end">
+          <button type="button" class="btn btn-outline-primary btn-sm w-100" :disabled="!form.propiedadId"
+            title="Abrir la ficha completa de la propiedad" @click="abrirPropiedadDetalle">
+            <i class="bi bi-box-arrow-up-right me-1"></i>Más datos
+          </button>
+        </div>
 
 
 
@@ -246,6 +252,7 @@ const { showError, handleApiError } = useToast()
 
 const valoresIniciales = {
   id: null,
+  propiedadId: null,
   folio: '',
   cuentaCorriente: '',
   estadoId: '',
@@ -340,6 +347,7 @@ const cargarDatosEdicion = (datos) => {
   const estado = estados.value.find((opc) => opc.estado === datos.estado)
 
   form.id = datos.id ?? null
+  form.propiedadId = datos.propiedadId ?? null
   form.folio = datos.folio ?? ''
   form.cuentaCorriente = datos.cuentaCorriente ?? ''
   form.estadoId = datos.estadoId ?? estado?.id ?? ''
@@ -384,6 +392,19 @@ watch(
   },
   { immediate: true }
 )
+
+/**
+ * Abre la ficha completa de la propiedad asociada al repactado en una pestaña nueva.
+ * Se usa una pestaña nueva para no perder el listado de repactados desde el que se abrió el modal.
+ */
+const abrirPropiedadDetalle = () => {
+  if (!form.propiedadId) {
+    showError('El repactado no tiene una propiedad asociada.')
+    return
+  }
+
+  window.open(`/propiedad-detalle/${form.propiedadId}`, '_blank')
+}
 
 const guardarRepactado = async () => {
   if (!form.id) {
