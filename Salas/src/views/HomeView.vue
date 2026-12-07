@@ -110,7 +110,7 @@
           </div>
         </div>
         <!-- Lista contactos -->
-        <div>
+        <div class="contenedor-lista-asesores">
           <!-- Cargando -->
           <div v-if="recargando" class="text-center p-3">
             <div class="spinner-border text-primary" role="status">
@@ -200,6 +200,17 @@
 
         </div>
 
+        <!-- Pie fijo: finaliza todos los clientes del asesor, sin importar el buscador -->
+        <div class="footer-acciones-asesores">
+          <button type="button" class="btn btn-sm w-100 boton-finalizar-asesores"
+            :disabled="finalizandoTodos || clientesDelAsesor.length === 0" @click="finalizarTodosLosClientes">
+            <span v-if="finalizandoTodos" class="spinner-border spinner-border-sm me-1" role="status"
+              aria-hidden="true"></span>
+            <i v-else class="bi bi-check2-square me-1"></i>
+            {{ finalizandoTodos ? 'Finalizando...' : `Finalizar todos (${clientesDelAsesor.length})` }}
+          </button>
+        </div>
+
       </div>
 
 
@@ -218,7 +229,8 @@ import ModalInformacionCliente from '../components/ModalInformacionCliente.vue'
 import { traerAgendaDiaria } from '../Services/api/Agenda/AgendaApi'
 
 import {
-  getAsesoresAlq
+  getAsesoresAlq,
+  finalizarClientesAsignados
 } from '../Services/api/Atcl/Cliente/ClienteApi'
 
 import {
@@ -228,6 +240,8 @@ import {
 import {
   useDateFormatter
 } from "@/composables/useDateFormatter"
+
+import { useToast } from '@/composables/useToast'
 
 import {
   ref,
@@ -241,6 +255,7 @@ import {
 
 
 const { formatDate } = useDateFormatter()
+const { showSuccess, handleApiError } = useToast()
 
 
 // =====================================================
@@ -262,6 +277,8 @@ const listaAsesoresAlquiler = ref([])
 // NUEVO:
 // Indica si el usuario actual tiene alquiler = S
 const usuarioTieneAlquiler = ref(false)
+// Bloquea el botón de finalización masiva mientras la petición está en curso
+const finalizandoTodos = ref(false)
 
 
 
@@ -418,6 +435,51 @@ const MasInformacion = (cliente) =>{
 
 const recargarListaCompleta = async () => {
   await cargarAsesoresYUsuario()
+}
+
+/**
+ * Clientes de alquiler del usuario actual, sin aplicar el buscador.
+ * Es la base del contador del botón masivo y de la cantidad que se finaliza.
+ */
+const clientesDelAsesor = computed(() =>
+  clientes.value.filter(c => c.id_asesor_alquiler == currentUserId.value)
+)
+
+/**
+ * Marca como Finalizado a todos los clientes del asesor logueado.
+ * Al terminar recarga la lista para que el orden por estado y los colores se actualicen.
+ */
+const finalizarTodosLosClientes = async () => {
+
+  // Evita doble click mientras la petición está en curso o si no hay clientes
+  if (finalizandoTodos.value || clientesDelAsesor.value.length === 0) return
+
+  finalizandoTodos.value = true
+
+  try {
+
+    const response = await finalizarClientesAsignados()
+    const actualizados = response.data?.actualizados ?? 0
+
+    showSuccess(
+      actualizados === 1
+        ? 'Se finalizó 1 cliente.'
+        : `Se finalizaron ${actualizados} clientes.`
+    )
+
+    await cargarAsesoresYUsuario()
+
+  } catch (error) {
+
+    console.error('Error al finalizar los clientes', error)
+    handleApiError(error)
+
+  } finally {
+
+    finalizandoTodos.value = false
+
+  }
+
 }
 
 const obtenerColorCliente = (cliente) => {

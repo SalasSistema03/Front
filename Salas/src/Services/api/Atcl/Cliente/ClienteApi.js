@@ -92,6 +92,20 @@ export const modificarCliente = (data) => {
   })
 }
 
+/**
+ * Marca como Finalizado a todos los clientes de alquiler del asesor autenticado.
+ * No envía filtros: el backend actualiza la totalidad de sus clientes asignados.
+ * @returns {Promise<import('axios').AxiosResponse>} Respuesta con success, actualizados y message.
+ */
+export const finalizarClientesAsignados = () => {
+  const token = localStorage.getItem('token')
+  return axios.put(`${API_URL}/v1/clientes/finalizar-asignados`, {}, {
+    headers: {
+      Authorization: `Bearer ${token}`
+    }
+  })
+}
+
 export const propiedadOfrecida = (data) => {
   const token = localStorage.getItem('token')
   return axios.post(`${API_URL}/v1/historialCodOfrecimiento`, data, {

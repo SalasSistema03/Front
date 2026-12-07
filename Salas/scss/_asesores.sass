@@ -315,3 +315,41 @@ $verdeSalas: colorSalas.$verdeSalas
         color: $verdeSalas !important
         font-size: 0.7rem
         margin-left: 0.4rem
+
+// La tarjeta de clientes se comporta como columna: encabezado, lista elastica y pie fijo.
+// Se declara despues del bloque original para no duplicar selectores ni tocar .barra-asesores (singular).
+.barras-asesores
+  display: flex
+  flex-direction: column
+
+  .contenedor-lista-asesores
+    flex: 1 1 auto
+    min-height: 0
+    display: flex
+    flex-direction: column
+
+  .lista-contacto-asesores
+    height: auto
+    flex: 1 1 auto
+    min-height: 0
+
+  // Accion masiva siempre visible, separada de la lista por una linea
+  .footer-acciones-asesores
+    border-top: 1px solid $azulSalas
+    padding: 0.35rem 0.4rem
+    background-color: white
+    border-bottom-left-radius: 10px
+    border-bottom-right-radius: 10px
+
+    .boton-finalizar-asesores
+      font-size: 0.7rem
+      color: $azulSalas
+      border: 1px solid $azulSalas
+      background-color: white
+      // El hover solo aplica si el boton esta habilitado
+      &:hover:not(:disabled),
+      &:focus:not(:disabled)
+        background-color: $azulSalas
+        color: white
+      &:disabled
+        opacity: 0.6
