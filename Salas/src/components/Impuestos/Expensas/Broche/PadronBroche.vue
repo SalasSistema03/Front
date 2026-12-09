@@ -82,7 +82,7 @@
                                     para este período.</td>
                             </tr>
 
-                            <tr v-else v-for="broche in broches" :key="broche.id_broche">
+                            <tr v-else v-for="broche in broches" :key="broche.id_broche" :class="{ 'table-danger': broche.estado === 'Inactivo' }">
                                 <td class="fw-bold">{{ broche.folio || '-' }}</td>
                                 <td>{{ broche.administra || '-' }}</td>
                                 <td>{{ broche.nombre || '-' }}</td>
