@@ -55,6 +55,20 @@ export const eliminarUnidadService = (id) => {
   })
 }
 
+/**
+ * Consulta un folio en exp_unidades_sys para verificar su existencia, vencimiento y estado.
+ * @param {string|number} folio - Número de folio a consultar.
+ * @returns {Promise} Respuesta de Axios con exists y registros.
+ */
+export const buscarFolioUnidadService = (folio) => {
+  const token = localStorage.getItem('token')
+  return axios.get(`${API_URL}/v1/expensas/buscar-folio/${encodeURIComponent(folio)}`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  })
+}
+
 
 // 1. Obtener lista de edificios (con buscador) y catálogos (calles, admins)
 export const getEdificiosService = (params) => {

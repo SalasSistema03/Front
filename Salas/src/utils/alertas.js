@@ -33,6 +33,17 @@ export const alertas = {
         });
     },
 
+    warning(title, text = '') {
+        Swal.fire({
+            ...this.baseOptions,
+            icon: 'warning',
+            title: title,
+            text: text,
+            color: '#856404',
+            iconColor: '#f0ad4e'
+        });
+    },
+
  async confirmar(title = '¿Estás seguro?', text = 'Esta acción no se puede deshacer', confirmText = 'Sí, continuar') {
         return Swal.fire({
             title: title,

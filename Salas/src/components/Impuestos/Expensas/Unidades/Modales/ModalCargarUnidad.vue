@@ -58,6 +58,28 @@
               class="textoPredictivoEdificioUnidades"
             />
           </div>
+          <template v-if="estadoSys === 'Inactivo'">
+            <div class="col-md-3 mt-2">
+              <label class="form-label x-small text-muted fw-bold mb-0">Continuidad de pago</label>
+              <select class="form-select form-select-sm shadow-none border-secondary-subtle"
+                v-model="seguirPagando" @change="onCambioSeguirPagando">
+                <option :value="false">No seguir pagando</option>
+                <option :value="true">Seguir pagando</option>
+              </select>
+            </div>
+            <div v-if="seguirPagando" class="col-md-3 mt-2">
+              <label class="form-label x-small text-muted fw-bold mb-0">Folio a seguir pagando</label>
+              <input type="text" class="form-control form-control-sm shadow-none border-secondary-subtle"
+                v-model="folioSeguirPagando" placeholder="Ingrese folio..."
+                @blur="consultarFolio" @keyup.enter="consultarFolio">
+            </div>
+            <div v-if="seguirPagando" class="col-md-6 mt-2">
+              <label class="form-label x-small text-muted fw-bold mb-0">Detalle del folio</label>
+              <input type="text" class="form-control form-control-sm bg-white border-secondary-subtle"
+                :class="{ 'text-danger': folioInfo?.exists === false }"
+                :value="resumenFolio" disabled>
+            </div>
+          </template>
         </div>
 
         <hr class="text-muted my-2">
@@ -177,7 +199,7 @@ import { computed, ref, onMounted } from 'vue';
 import BaseModal from '@/components/base/BaseModal.vue';
 import SelectPredictivo from '@/components/base/SelectPredictivo.vue';
 import { alertas } from '@/utils/alertas';
-import { completarCargaUnidadesService, eliminarUnidadService } from '@/Services/api/Impuestos/expensasApi.js';
+import { completarCargaUnidadesService, eliminarUnidadService, buscarFolioUnidadService } from '@/Services/api/Impuestos/expensasApi.js';
 
 const props = defineProps({
   show: { type: Boolean, required: true },
@@ -192,6 +214,18 @@ const guardando = ref(false);
 const estadoSys = ref('');
 const edificioSeleccionado = ref('');
 const padronesLocales = ref([]);
+const seguirPagando = ref(false);
+const folioSeguirPagando = ref('');
+const folioInfo = ref(null);
+
+const resumenFolio = computed(() => {
+  if (!folioInfo.value) return '';
+  if (folioInfo.value.loading) return 'Consultando folio...';
+  if (folioInfo.value.exists === false) return 'El folio ingresado no existe en el padrón.';
+  return (folioInfo.value.registros || [])
+    .map((reg) => `Casa ${reg.casa} · Vencimiento: ${reg.vencimiento || 'Sin fecha'} (${reg.estado})`)
+    .join(' | ');
+});
 
 const edificiosPredictivos = computed(() => props.edificiosLista.map(edificio => ({
   ...edificio,
@@ -212,6 +246,13 @@ onMounted(() => {
     edificioSeleccionado.value = String(props.padrones[0].id_edificio);
   }
 
+  seguirPagando.value = Boolean(props.unidad.seguir_pagando);
+  folioSeguirPagando.value = props.unidad.folio_seguir_pagando || '';
+  folioInfo.value = null;
+  if (estadoSys.value === 'Inactivo' && seguirPagando.value && folioSeguirPagando.value) {
+    consultarFolio();
+  }
+
   if (props.padrones && props.padrones.length > 0) {
     padronesLocales.value = JSON.parse(JSON.stringify(props.padrones));
   } else {
@@ -230,6 +271,47 @@ const agregarPadronVacio = () => {
     depto: '',
     observaciones: ''
   });
+};
+
+/**
+ * Limpia el folio y su resultado de consulta cuando el usuario vuelve a "No seguir pagando".
+ */
+const onCambioSeguirPagando = () => {
+  if (!seguirPagando.value) {
+    folioSeguirPagando.value = '';
+    folioInfo.value = null;
+  }
+};
+
+/**
+ * Consulta en el backend si el folio ingresado existe en exp_unidades_sys,
+ * mostrando su vencimiento y alertando si no existe o si está inactivo.
+ */
+const consultarFolio = async () => {
+  const folio = String(folioSeguirPagando.value || '').trim();
+  if (!folio) {
+    folioInfo.value = null;
+    return;
+  }
+
+  folioInfo.value = { loading: true, exists: null, registros: [] };
+  try {
+    const { data } = await buscarFolioUnidadService(folio);
+    folioInfo.value = {
+      loading: false,
+      exists: Boolean(data.exists),
+      registros: data.registros || []
+    };
+
+    if (!data.exists) {
+      alertas.error(`El folio ${folio} no existe en el padrón de unidades.`);
+    } else if ((data.registros || []).some((r) => r.estado === 'Inactivo')) {
+      alertas.warning(`Atención: el folio ${folio} se encuentra Inactivo.`);
+    }
+  } catch {
+    folioInfo.value = { loading: false, exists: null, registros: [] };
+    alertas.error('No se pudo consultar el folio en el servidor.');
+  }
 };
 
 const eliminarPadron = (index) => {
@@ -268,10 +350,28 @@ const confirmarGuardado = async () => {
     return;
   }
 
+  // Si el estado general es Inactivo y se selecciona "Seguir pagando", validar el folio.
+  if (estadoSys.value === 'Inactivo' && seguirPagando.value) {
+    const folio = String(folioSeguirPagando.value || '').trim();
+    if (!folio) {
+      alertas.error('Debe ingresar un folio cuando selecciona "Seguir pagando".');
+      return;
+    }
+    if (!folioInfo.value || folioInfo.value.exists === null) {
+      await consultarFolio();
+    }
+    if (!folioInfo.value || folioInfo.value.exists === false) {
+      alertas.error(`El folio ${folio} no existe en el padrón de unidades. No se puede guardar.`);
+      return;
+    }
+  }
+
   const payload = {
     id: props.unidad.casa,
     edificio: edificioSeleccionado.value,
     estado: estadoSys.value,
+    seguir_pagando: estadoSys.value === 'Inactivo' ? Boolean(seguirPagando.value) : false,
+    folio_seguir_pagando: estadoSys.value === 'Inactivo' && seguirPagando.value ? String(folioSeguirPagando.value || '').trim() : null,
     repetir: padronesLocales.value.map(p => ({
       id: p.id,
       piso: p.piso,
