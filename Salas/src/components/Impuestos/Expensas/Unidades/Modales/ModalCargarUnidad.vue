@@ -14,12 +14,19 @@
 
       <div v-show="!modoComentario">
         <div class="row g-2 mb-3 bg-light p-2 rounded shadow-sm border border-light form-group form-group-sm">
-          <div class="col-md-2 ">
+          <div class="col-md-2">
             <label class="form-label x-small text-muted fw-bold mb-0">Folio</label>
             <input type="text" class="form-control form-control-sm bg-white border-0 shadow-none" :value="unidad.folio"
               readonly>
           </div>
-          <div class="col-md-7">
+          <!-- Identificador interno de la casa: es el mismo valor que el backend
+               usa como id_casa para agrupar los padrones de esta unidad. -->
+          <div class="col-md-2">
+            <label class="form-label x-small text-muted fw-bold mb-0">ID Casa</label>
+            <input type="text" class="form-control form-control-sm bg-white border-0 shadow-none" :value="unidad.casa"
+              readonly>
+          </div>
+          <div class="col-md-5">
             <label class="form-label x-small text-muted fw-bold mb-0">Ubicación</label>
             <input type="text" class="form-control form-control-sm bg-white border-0 shadow-none"
               :value="unidad.ubicacion" readonly>

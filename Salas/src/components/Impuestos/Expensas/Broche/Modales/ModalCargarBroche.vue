@@ -73,7 +73,8 @@
                             <td colspan="12" class="py-4 text-center text-muted">Use los filtros de arriba para buscar unidades.</td>
                         </tr>
 
-                        <tr v-else v-for="(unidad, index) in unidadesEncontradas" :key="unidad.id_unidad">
+                        <tr v-else v-for="(unidad, index) in unidadesEncontradas" :key="unidad.id_unidad"
+                            :class="{ 'table-danger': unidad.estado === 'Inactivo' }">
                             <td class="fw-bold text-center">{{ unidad.folio }}</td>
                             
                             <td class="text-start lh-sm expensa_dato-secundario expensa_col-direccion">
