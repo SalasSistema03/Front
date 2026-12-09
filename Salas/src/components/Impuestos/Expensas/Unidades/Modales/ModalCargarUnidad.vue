@@ -14,41 +14,41 @@
 
       <div v-show="!modoComentario">
         <div class="row g-2 mb-3 bg-light p-2 rounded shadow-sm border border-light form-group form-group-sm">
-          <div class="col-md-2">
+          <div class="col-md-1">
             <label class="form-label x-small text-muted fw-bold mb-0">Folio</label>
             <input type="text" class="form-control form-control-sm bg-white border-0 shadow-none" :value="unidad.folio"
               readonly>
           </div>
           <!-- Identificador interno de la casa: es el mismo valor que el backend
                usa como id_casa para agrupar los padrones de esta unidad. -->
-          <div class="col-md-2">
+          <div class="col-md-1">
             <label class="form-label x-small text-muted fw-bold mb-0">ID Casa</label>
             <input type="text" class="form-control form-control-sm bg-white border-0 shadow-none" :value="unidad.casa"
               readonly>
           </div>
-          <div class="col-md-5">
+          <div class="col-md-6">
             <label class="form-label x-small text-muted fw-bold mb-0">Ubicación</label>
             <input type="text" class="form-control form-control-sm bg-white border-0 shadow-none"
               :value="unidad.ubicacion" readonly>
           </div>
-          <div class="col-md-3">
+          <div class="col-md-2">
             <label class="form-label x-small text-muted fw-bold mb-0">Estado General</label>
             <select class="form-select form-select-sm border-primary-subtle shadow-sm" v-model="estadoSys">
               <option value="Activo">ACTIVO</option>
               <option value="Inactivo">INACTIVO</option>
             </select>
           </div>
-          <div class="col-md-2 mt-2">
+          <div class="col-md-1 mt-2">
             <label class="form-label x-small text-muted fw-bold mb-0">Comisión</label>
             <input type="text" class="form-control form-control-sm bg-white border-0 shadow-none"
               :value="unidad.comision" readonly>
           </div>
-          <div class="col-md-2 mt-2">
+          <div class="col-md-1 mt-2">
             <label class="form-label x-small text-muted fw-bold mb-0">Adm</label>
             <input type="text" class="form-control form-control-sm bg-white border-0 shadow-none"
               :value="unidad.administra" readonly>
           </div>
-          <div class="col-md-8 mt-2">
+          <div class="col-md-4 mt-2">
             <label class="form-label x-small text-muted fw-bold mb-0">Consorcio/Edificio Asignado</label>
             <SelectPredictivo
               v-model="edificioSeleccionado"
@@ -59,7 +59,7 @@
             />
           </div>
           <template v-if="estadoSys === 'Inactivo'">
-            <div class="col-md-3 mt-2">
+            <div class="col-md-2 mt-2">
               <label class="form-label x-small text-muted fw-bold mb-0">Continuidad de pago</label>
               <select class="form-select form-select-sm shadow-none border-secondary-subtle"
                 v-model="seguirPagando" @change="onCambioSeguirPagando">
@@ -67,13 +67,13 @@
                 <option :value="true">Seguir pagando</option>
               </select>
             </div>
-            <div v-if="seguirPagando" class="col-md-3 mt-2">
+            <div v-if="seguirPagando" class="col-md-2 mt-2">
               <label class="form-label x-small text-muted fw-bold mb-0">Folio a seguir pagando</label>
               <input type="text" class="form-control form-control-sm shadow-none border-secondary-subtle"
                 v-model="folioSeguirPagando" placeholder="Ingrese folio..."
                 @blur="consultarFolio" @keyup.enter="consultarFolio">
             </div>
-            <div v-if="seguirPagando" class="col-md-6 mt-2">
+            <div v-if="seguirPagando" class="col-md-4 mt-2">
               <label class="form-label x-small text-muted fw-bold mb-0">Detalle del folio</label>
               <input type="text" class="form-control form-control-sm bg-white border-secondary-subtle"
                 :class="{ 'text-danger': folioInfo?.exists === false }"
@@ -196,6 +196,7 @@
 
 <script setup>
 import { computed, ref, onMounted } from 'vue';
+import { useDateFormatter } from '@/composables/useDateFormatter';
 import BaseModal from '@/components/base/BaseModal.vue';
 import SelectPredictivo from '@/components/base/SelectPredictivo.vue';
 import { alertas } from '@/utils/alertas';
@@ -216,6 +217,7 @@ const edificioSeleccionado = ref('');
 const padronesLocales = ref([]);
 const seguirPagando = ref(false);
 const folioSeguirPagando = ref('');
+const { formatDate } = useDateFormatter();
 const folioInfo = ref(null);
 
 const resumenFolio = computed(() => {
@@ -223,7 +225,7 @@ const resumenFolio = computed(() => {
   if (folioInfo.value.loading) return 'Consultando folio...';
   if (folioInfo.value.exists === false) return 'El folio ingresado no existe en el padrón.';
   return (folioInfo.value.registros || [])
-    .map((reg) => `Casa ${reg.casa} · Vencimiento: ${reg.vencimiento || 'Sin fecha'} (${reg.estado})`)
+    .map((reg) => `Casa ${reg.casa} · Vencimiento: ${reg.vencimiento ? formatDate(reg.vencimiento) : 'Sin fecha'} (${reg.estado})`)
     .join(' | ');
 });
 
