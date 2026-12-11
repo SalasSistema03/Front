@@ -51,11 +51,21 @@ export const mockTasacionData = {
   tasacion_informada_prop: 'Pasado, Ingreso',
   observaciones: 'Test observation',
   fecha: '2024-03-15 10:30:00',
+  fotos: [
+    {
+      id: 10,
+      url: '/tasaciones/tasacion_1/tasacion_1_0.jpg',
+      notes: 'Frente',
+      created_at: '2024-03-15 10:30:00',
+    },
+  ],
 }
 
 /**
- * Claves exactas que `guardarTasacion` (ModalTasacionesPropiedad.vue)
- * envía al backend. Sirven como contrato front <-> back.
+ * Claves base que `guardarTasacion` (ModalTasacionesPropiedad.vue) envía al
+ * backend en el FormData (los valores null se omiten). A las fotos corresponden
+ * `fotos[]`, `comentarios[]`, `fotos_eliminadas` y `fotos_modificadas`.
+ * Sirven como contrato front <-> back.
  */
 export const TASACION_PAYLOAD_KEYS = [
   'inmuebleId',

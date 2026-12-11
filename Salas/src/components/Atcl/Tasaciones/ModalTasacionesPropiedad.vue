@@ -201,6 +201,8 @@
           <textarea id="observaciones" class="form-control form-control-sm" rows="2" v-model="form.observaciones"
             :disabled="soloLectura"></textarea>
         </div>
+
+        <SeccionFotosTasacion ref="seccionFotosRef" :fotos="tasacionData?.fotos || []" :solo-lectura="soloLectura" />
       </div>
     </template>
     <template #footer>
@@ -227,6 +229,7 @@
 <script setup>
 import BaseModal from '@/components/base/BaseModal.vue'
 import ModalCargaPersona from '@/components/Atcl/Propiedad/ModalCargaPersona.vue'
+import SeccionFotosTasacion from '@/components/Atcl/Tasaciones/SeccionFotosTasacion.vue'
 import {
   buscaPersona,
   getInmueble,
@@ -408,6 +411,7 @@ const asesoresTasadores = async () => {
 
 const guardando = ref(false)
 const eliminando = ref(false)
+const seccionFotosRef = ref(null)
 
 const resetForm = () => {
   form.inmuebleId = ''
@@ -488,17 +492,38 @@ const guardarTasacion = async () => {
   const datosTasacion = { ...form, fecha: form.fecha || null, id_calle: calleId.value }
   datosTasacion.m2Lote = datosTasacion.m2Lote === null || datosTasacion.m2Lote === '' ? null : Math.round(Number(datosTasacion.m2Lote))
   datosTasacion.m2Cub = datosTasacion.m2Cub === null || datosTasacion.m2Cub === '' ? null : Math.round(Number(datosTasacion.m2Cub))
+
+  // FormData (como la carga de propiedad): los null se omiten y el back los guarda como null.
+  const formData = new FormData()
+  Object.entries(datosTasacion).forEach(([key, value]) => {
+    if (value !== null && value !== undefined) formData.append(key, value)
+  })
+
+  // Fotos: nuevas (fotos[] + comentarios[] en el mismo orden), eliminadas y comentarios editados
+  const cambiosFotos = seccionFotosRef.value?.obtenerCambios() ?? { nuevas: [], eliminadas: [], modificadas: [] }
+  cambiosFotos.nuevas.forEach((foto) => {
+    formData.append('fotos[]', foto.file)
+    formData.append('comentarios[]', foto.comentario ?? '')
+  })
+  if (cambiosFotos.eliminadas.length) {
+    formData.append('fotos_eliminadas', JSON.stringify(cambiosFotos.eliminadas))
+  }
+  if (cambiosFotos.modificadas.length) {
+    formData.append('fotos_modificadas', JSON.stringify(cambiosFotos.modificadas))
+  }
+
   guardando.value = true
   try {
     if (props.tasacionData?.id) {
-      await actualizarTasacion(props.tasacionData.id, datosTasacion)
+      await actualizarTasacion(props.tasacionData.id, formData)
     } else {
-      await guardarNuevaTasacion(datosTasacion)
+      await guardarNuevaTasacion(formData)
     }
     emit('tasacionCreada')
     emit('close')
   } catch (error) {
     console.error('Error al procesar tasación:', error)
+    window.alert(error.response?.data?.message || 'No se pudo guardar la tasación.')
   } finally {
     guardando.value = false
   }

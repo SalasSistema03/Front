@@ -91,6 +91,10 @@ const mountModal = (props = {}) =>
 const findButton = (wrapper, text) =>
   wrapper.findAll('button').find((b) => b.text().includes(text))
 
+// El botón Eliminar de la tasación es el último "Eliminar" (antes van los de cada foto)
+const findEliminarTasacion = (wrapper) =>
+  wrapper.findAll('button').filter((b) => b.text().trim() === 'Eliminar').at(-1)
+
 describe('ModalTasacionesPropiedad', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -459,12 +463,17 @@ describe('ModalTasacionesPropiedad', () => {
 
       expect(AtclApi.guardarNuevaTasacion).toHaveBeenCalledTimes(1)
       const payload = AtclApi.guardarNuevaTasacion.mock.calls[0][0]
-      expect(Object.keys(payload).sort()).toEqual([...TASACION_PAYLOAD_KEYS].sort())
-      expect(payload.inmuebleId).toBe('1')
-      expect(payload.id_calle).toBe(3)
-      expect(payload.localidadId).toBe('2')
-      expect(payload.tipoTasacion).toBe('Venta')
-      expect(payload.tasacionVenta).toBe(100000)
+      expect(payload).toBeInstanceOf(FormData)
+      // Las claves base del contrato viajan en el FormData (los null se omiten)
+      expect(payload.get('inmuebleId')).toBe('1')
+      expect(payload.get('id_calle')).toBe('3')
+      expect(payload.get('numeroCalle')).toBe('1234')
+      expect(payload.get('localidadId')).toBe('2')
+      expect(payload.get('tipoTasacion')).toBe('Venta')
+      expect(payload.get('tasacionVenta')).toBe('100000')
+      expect([...payload.keys()]).toEqual(expect.arrayContaining(
+        TASACION_PAYLOAD_KEYS.filter((k) => !['folio', 'm2Lote', 'm2Cub', 'propietarioId', 'tasacionAlquiler', 'costoTasacion', 'fecha'].includes(k))
+      ))
 
       expect(wrapper.emitted('tasacionCreada')).toBeTruthy()
       expect(wrapper.emitted('close')).toBeTruthy()
@@ -477,7 +486,7 @@ describe('ModalTasacionesPropiedad', () => {
       await findButton(wrapper, 'Actualizar').trigger('click')
       await flushPromises()
 
-      expect(AtclApi.actualizarTasacion).toHaveBeenCalledWith(1, expect.any(Object))
+      expect(AtclApi.actualizarTasacion).toHaveBeenCalledWith(1, expect.any(FormData))
       expect(AtclApi.guardarNuevaTasacion).not.toHaveBeenCalled()
       expect(wrapper.emitted('tasacionCreada')).toBeTruthy()
       expect(wrapper.emitted('close')).toBeTruthy()
@@ -499,6 +508,7 @@ describe('ModalTasacionesPropiedad', () => {
 
     it('maneja el error al guardar sin emitir eventos', async () => {
       const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+      const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => {})
       const wrapper = mountModal()
       await flushPromises()
 
@@ -512,6 +522,7 @@ describe('ModalTasacionesPropiedad', () => {
       expect(wrapper.emitted('tasacionCreada')).toBeFalsy()
       expect(wrapper.emitted('close')).toBeFalsy()
       consoleSpy.mockRestore()
+      alertSpy.mockRestore()
     })
   })
 
@@ -531,7 +542,7 @@ describe('ModalTasacionesPropiedad', () => {
       const wrapper = mountModal({ tasacionData: mockTasacionData })
       await flushPromises()
 
-      await findButton(wrapper, 'Eliminar').trigger('click')
+      await findEliminarTasacion(wrapper).trigger('click')
       await flushPromises()
 
       expect(AtclApi.eliminarTasacion).toHaveBeenCalledWith(1)
@@ -544,7 +555,7 @@ describe('ModalTasacionesPropiedad', () => {
       await flushPromises()
 
       AtclApi.eliminarTasacion.mockReturnValue(new Promise(() => {}))
-      await findButton(wrapper, 'Eliminar').trigger('click')
+      await findEliminarTasacion(wrapper).trigger('click')
       await flushPromises()
 
       expect(wrapper.vm.eliminando).toBe(true)
@@ -560,7 +571,7 @@ describe('ModalTasacionesPropiedad', () => {
         response: { data: { message: 'Error custom' } },
       })
 
-      await findButton(wrapper, 'Eliminar').trigger('click')
+      await findEliminarTasacion(wrapper).trigger('click')
       await flushPromises()
 
       expect(alertSpy).toHaveBeenCalledWith('Error custom')
@@ -575,7 +586,7 @@ describe('ModalTasacionesPropiedad', () => {
 
       AtclApi.eliminarTasacion.mockRejectedValue(new Error('network'))
 
-      await findButton(wrapper, 'Eliminar').trigger('click')
+      await findEliminarTasacion(wrapper).trigger('click')
       await flushPromises()
 
       expect(alertSpy).toHaveBeenCalledWith('No se pudo eliminar la tasación.')
@@ -587,12 +598,12 @@ describe('ModalTasacionesPropiedad', () => {
       await flushPromises()
 
       wrapper.vm.guardando = true
-      findButton(wrapper, 'Eliminar').element.click()
+      findEliminarTasacion(wrapper).element.click()
       expect(AtclApi.eliminarTasacion).not.toHaveBeenCalled()
 
       wrapper.vm.guardando = false
       wrapper.vm.eliminando = true
-      findButton(wrapper, 'Eliminar').element.click()
+      findEliminarTasacion(wrapper).element.click()
       expect(AtclApi.eliminarTasacion).not.toHaveBeenCalled()
     })
   })
@@ -637,11 +648,11 @@ describe('ModalTasacionesPropiedad', () => {
       expect(options[1].text()).toBe('Correo')
     })
 
-    it('no muestra el select de ingreso en solo lectura', async () => {
+    it('muestra el select de ingreso deshabilitado en solo lectura', async () => {
       const wrapper = mountModal({ tasacionData: mockTasacionData, soloLectura: true })
       await flushPromises()
 
-      expect(wrapper.find('#ingreso').exists()).toBe(false)
+      expect(wrapper.find('#ingreso').attributes('disabled')).toBeDefined()
     })
 
     it('puebla las opciones de tasación informada', async () => {

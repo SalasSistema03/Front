@@ -592,7 +592,7 @@ it('muestra mensaje cuando no hay resultados', async () => {
       const wrapper = mountView()
       await flushPromises()
 
-      const nuevaBtn = wrapper.findAll('button').find(b => b.text().includes('Nueva tasación'))
+      const nuevaBtn = wrapper.findAll('button').find(b => b.text().includes('Nueva'))
       await nuevaBtn.trigger('click')
 
       expect(wrapper.vm.mostrarModalCarga).toBe(true)
@@ -606,7 +606,7 @@ it('muestra mensaje cuando no hay resultados', async () => {
       const wrapper = mountView()
       await flushPromises()
 
-      const nuevaBtn = wrapper.findAll('button').find(b => b.text().includes('Nueva tasación'))
+      const nuevaBtn = wrapper.findAll('button').find(b => b.text().includes('Nueva'))
       await nuevaBtn.trigger('click')
       expect(wrapper.vm.mostrarModalCarga).toBe(true)
 

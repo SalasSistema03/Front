@@ -229,6 +229,9 @@
                       title="Ver tasación" aria-label="Ver tasación" @click="verTasacion(tasacion)">
                       <i class="bi bi-eye"></i>
                     </button>
+                    <span v-if="tasacion.fotos?.length" class="badge bg-secondary ms-1" title="Fotos cargadas">
+                      <i class="bi bi-camera"></i> {{ tasacion.fotos.length }}
+                    </span>
                   </td>
                 </tr>
                 <tr v-if="tasacionesFiltradas.length === 0">
