@@ -156,6 +156,7 @@
                 v-model="form.gastos_administrativos"
                 class="form-control form-control-sm"
                 min="0"
+                :disabled="selladoConfirmado"
               />
             </div>
 
@@ -166,6 +167,7 @@
                 v-model="form.cuotas"
                 class="form-control form-control-sm"
                 min="0"
+                :disabled="selladoConfirmado"
               />
             </div>
             <div class="col-md-2 form-group">
@@ -176,7 +178,7 @@
                 v-model="form.cant_meses"
                 class="form-control form-control-sm"
                 min="0"
-                
+                :disabled="selladoConfirmado"
               />
             </div>
             <!-- Monto alquiler -->
@@ -188,6 +190,7 @@
                 v-model="form.precio_alquiler"
                 class="form-control form-control-sm"
                 min="0"
+                :disabled="selladoConfirmado"
               />
             </div>
             <!-- Monto -->
@@ -199,6 +202,7 @@
                 v-model="form.monto"
                 class="form-control form-control-sm"
                 min="0"
+                :disabled="selladoConfirmado"
               />
             </div>
 
@@ -211,6 +215,7 @@
                 v-model="form.chojas"
                 class="form-control form-control-sm"
                 min="0"
+                :disabled="selladoConfirmado"
               />
             </div>
 
@@ -218,7 +223,7 @@
             <div class="col-md-2 form-group">
               <label class="form-label"> Informe </label>
 
-              <select v-model="form.informe" class="form-select form-select-sm">
+              <select v-model="form.informe" class="form-select form-select-sm" :disabled="selladoConfirmado">
                 <option value="">Seleccionar</option>
                 <option value="SI">SI</option>
                 <option value="NO">NO</option>
@@ -234,6 +239,7 @@
                 v-model="form.CantInforme"
                 class="form-control form-control-sm"
                 min="0"
+                :disabled="selladoConfirmado"
               />
             </div>
 
@@ -241,7 +247,7 @@
             <div class="col-md-2 form-group">
               <label class="form-label"> Tipo de Contrato </label>
 
-              <select v-model="form.tipo_contrato" class="form-select form-select-sm">
+              <select v-model="form.tipo_contrato" class="form-select form-select-sm" :disabled="selladoConfirmado">
                 <option value="">Seleccionar</option>
                 <option value="Vivienda">Vivienda</option>
                 <option value="Comercio">Comercio</option>
@@ -253,7 +259,7 @@
             <div class="col-md-2 form-group">
               <label class="form-label"> Inquilino / Propietario </label>
 
-              <select v-model="form.inquilino_propietario" class="form-select form-select-sm">
+              <select v-model="form.inquilino_propietario" class="form-select form-select-sm" :disabled="selladoConfirmado">
                 <option value="">Seleccionar</option>
                 <option value="NO">NO</option>
                 <option value="SI">SI</option>
@@ -267,6 +273,7 @@
                 type="date"
                 v-model="form.fecha_inicio_contrato"
                 class="form-control form-control-sm"
+                :disabled="selladoConfirmado"
               />
             </div>
           </div>
@@ -432,6 +439,11 @@ const getFormFromContrato = (contrato) => {
 }
 
 const form = ref(getFormFromContrato(props.contrato))
+
+const selladoConfirmado = computed(() => {
+  const sellado = props.contrato?.registro_sellado
+  return sellado && (sellado.confirmar === '1' || sellado.confirmar === 1 || sellado.finalizado === '1' || sellado.finalizado === 1)
+})
 
 const normalizarTexto = (valor) =>
   String(valor ?? '')
