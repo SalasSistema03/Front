@@ -102,7 +102,7 @@
                                         </button>
                                     </div>
                                 </td>
-                                <td>{{ broche.vencimientobroche || '-' }}</td>
+                                <td>{{ broche.vencimientobroche ? formatDate(broche.vencimientobroche) : '-' }}</td>
                                 <td>{{ formatearMoneda(broche.extraordinaria) }}</td>
                                 <td>{{ formatearMoneda(broche.ordinaria) }}</td>
                                 <td class="fw-bold text-primary">{{ formatearMoneda(broche.total) }}</td>
@@ -153,12 +153,14 @@ import { ref, onMounted } from 'vue';
 import { alertas } from '@/utils/alertas';
 import { formatearMoneda as formatearMonedaHelper } from '@/utils/formatters';
 import { getBrochesService, eliminarBrocheService } from '@/Services/api/Impuestos/expensasApi.js';
+import { useDateFormatter } from '@/composables/useDateFormatter';
 import ModalCargarBroche from './Modales/ModalCargarBroche.vue';
 import ModalExportarBroche from './Modales/ModalExportarBroche.vue';
 import ModalEditarBroche from './Modales/ModalEditarBroche.vue';
 import ModalObservacionesBroche from './Modales/ModalObservacionesBroche.vue';
 
 // --- ESTADOS ---
+const { formatDate } = useDateFormatter();
 const cargando = ref(false);
 const mostrarModalCarga = ref(false);
 const mostrarModalExportar = ref(false);

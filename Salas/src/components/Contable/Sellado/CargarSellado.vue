@@ -222,7 +222,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, watch, onMounted } from 'vue';
 import ResultadoSellado from './ResultadoSellado.vue';
 import ModalDatosCalculos from './Modales/ModalDatosCalculos.vue';
 import ModalAcciones from './Modales/ModalAcciones.vue';
@@ -237,7 +237,64 @@ const mostrarModalAcciones = ref(false);
 const cargando = ref(false);
 const { showSuccess, showError } = useToast();
 
-const form = ref({
+// Helpers locales equivalentes a los de ModalContrato.vue (no hay util compartido en src/utils)
+
+/**
+ * Indica si un valor precargado debe pisar el campo del formulario.
+ * Conserva valores como 0 o false; solo descarta null, undefined y ''.
+ *
+ * @param {unknown} valor
+ * @returns {boolean}
+ */
+const tieneValor = (valor) => valor != null && valor !== '';
+
+/**
+ * Normaliza el flag de informe / inq-prop a 'SI' o 'NO' para los selects.
+ * Acepta 1/'1' y 0/'0' (además de 'SI'/'NO' sin distinción de
+ * mayúsculas, con trim); null/'' devuelve '' y cualquier otro valor
+ * se devuelve tal cual.
+ *
+ * @param {unknown} valor
+ * @returns {unknown}
+ */
+const normalizarInforme = (valor) => {
+  if (valor == null || valor === '') return '';
+  const texto = String(valor).trim().toUpperCase();
+  if (texto === 'SI' || texto === '1') return 'SI';
+  if (texto === 'NO' || texto === '0') return 'NO';
+  return valor ?? '';
+};
+
+/**
+ * Normaliza el tipo de contrato a 'Vivienda', 'Comercio' o 'Cochera'.
+ * Acepta los códigos numéricos 1/2/3 como número o como string; un
+ * valor desconocido devuelve '' para no inventar un tipo (el select
+ * queda sin selección y el envío no lo convierte en Cochera).
+ *
+ * @param {unknown} valor
+ * @returns {string}
+ */
+const normalizarTipoContrato = (valor) => {
+  if (valor == null || valor === '') return '';
+  if (typeof valor === 'number') {
+    const tiposNum = { 1: 'Vivienda', 2: 'Comercio', 3: 'Cochera' };
+    return tiposNum[valor] ?? '';
+  }
+  const texto = String(valor).trim();
+  if (['Vivienda', 'Comercio', 'Cochera'].includes(texto)) return texto;
+  const porNumero = { 1: 'Vivienda', 2: 'Comercio', 3: 'Cochera' };
+  if (porNumero[texto]) return porNumero[texto];
+  return '';
+};
+
+/**
+ * Valores iniciales del formulario (también usados al limpiar).
+ * `id_registro_sellado` vacío = sin precarga; al guardar sin ese id,
+ * el backend resuelve el registro elegible por folio+empresa.
+ *
+ * @returns {object}
+ */
+const obtenerFormularioInicial = () => ({
   empresa: '1',
   folio: '',
   nombre: '',
@@ -250,8 +307,18 @@ const form = ref({
   cantidad_informes: 0,
   inq_prop: 'NO',
   tipo_contrato: '',
-  fecha_inicio: ''
+  fecha_inicio: '',
+  id_registro_sellado: ''
 });
+
+const form = ref(obtenerFormularioInicial());
+
+// Al cambiar folio o empresa se limpia el id precargado: ese id pertenece
+// al folio+empresa anterior y no debe reutilizarse. Con flush 'sync' la
+// limpieza ocurre en el mismo ciclo del cambio, antes de precargar/guardar.
+watch(() => [form.value.folio, form.value.empresa], () => {
+  form.value.id_registro_sellado = '';
+}, { flush: 'sync' });
 
 const registros = ref([]);
 const permisos = ref({
@@ -264,34 +331,69 @@ const loading = ref(false);
 const error = ref(null);
 
 
+/**
+ * Precarga el formulario desde el sellado elegible del folio+empresa.
+ * Se dispara con blur/Enter en el input de folio. Cada campo solo pisa
+ * el formulario si trae valor (ver tieneValor), salvo el id, que siempre
+ * se sobrescribe o se limpia para no conservar uno anterior. Si no hay
+ * datos precargados no se muestra error: se sigue con la carga manual.
+ * El monto de alquiler se toma del lado (comercial/vivienda) que traiga
+ * > 0 y, si no viene monto_contrato, se deriva como alquiler × meses.
+ *
+ * @returns {Promise<void>}
+ */
 const buscarFolioPrecargado = async () => {
   if (!form.value.folio) return;
   try {
   //console.log("Buscando folio:", form.value);
     const response = await getSelladoPrecarcadoService(form.value.folio, form.value.empresa);
-    const datos = response.data?.data || response.data;
+    const cuerpo = response.data;
+    const datos =
+      cuerpo && typeof cuerpo === 'object' && 'data' in cuerpo ? cuerpo.data : cuerpo;
     //console.log("Datos precargados recibidos:", datos);
 
-    if (datos) {
-      // Aquí mapeas los datos que te devuelva la API a tu formulario
-      if (datos.nombre) form.value.nombre = datos.nombre;
-      if (datos.cantidad_meses) form.value.cantidad_meses = datos.cantidad_meses;
-      if (datos.proceso_monto) form.value.monto_alquiler = datos.monto_alquiler_comercial;
-      if (datos.monto_documento) form.value.monto_documento = datos.monto_documento;
-      if (datos.monto_contrato) form.value.monto_contrato = datos.monto_contrato;
-      if (datos.hojas) form.value.hojas = datos.hojas;
-      if (datos.informe) form.value.informe = datos.informe;
-      if (datos.cantidad_informes) form.value.cantidad_informes = datos.cantidad_informes;
-      if (datos.inq_prop) form.value.inq_prop = datos.inq_prop;
-      if (datos.tipo_contrato) form.value.tipo_contrato = datos.tipo_contrato;
-      if (datos.fecha_inicio) form.value.fecha_inicio = datos.fecha_inicio;
-
-      showSuccess('Datos del folio encontrados y precargados');
+    if (!datos || (typeof datos === 'object' && Object.keys(datos).length === 0)) {
+      console.log("No se encontraron datos precargados para este folio");
+      return;
     }
+
+    // El id siempre se sobrescribe (o se limpia si no viene): nunca se
+    // conserva el de una precarga anterior.
+    if (tieneValor(datos.id_registro_sellado)) {
+      form.value.id_registro_sellado = datos.id_registro_sellado;
+    } else {
+      form.value.id_registro_sellado = '';
+    }
+    if (tieneValor(datos.nombre)) form.value.nombre = datos.nombre;
+    if (tieneValor(datos.cantidad_meses)) form.value.cantidad_meses = datos.cantidad_meses;
+    if (Number(datos.monto_alquiler_comercial) > 0) {
+      form.value.monto_alquiler = datos.monto_alquiler_comercial;
+    } else if (Number(datos.monto_alquiler_vivienda) > 0) {
+      form.value.monto_alquiler = datos.monto_alquiler_vivienda;
+    }
+    if (tieneValor(datos.monto_documento)) form.value.monto_documento = datos.monto_documento;
+    if (tieneValor(datos.monto_contrato)) {
+      form.value.monto_contrato = datos.monto_contrato;
+    } else {
+      const alquiler = Number(form.value.monto_alquiler);
+      const meses = Number(form.value.cantidad_meses);
+      if (alquiler > 0 && meses > 0) form.value.monto_contrato = alquiler * meses;
+    }
+    if (tieneValor(datos.hojas)) form.value.hojas = datos.hojas;
+    if (tieneValor(datos.informe)) form.value.informe = normalizarInforme(datos.informe);
+    if (tieneValor(datos.cantidad_informes)) {
+      form.value.cantidad_informes = datos.cantidad_informes;
+    }
+    if (tieneValor(datos.inq_prop)) form.value.inq_prop = normalizarInforme(datos.inq_prop);
+    if (tieneValor(datos.tipo_contrato)) {
+      form.value.tipo_contrato = normalizarTipoContrato(datos.tipo_contrato);
+    }
+    if (tieneValor(datos.fecha_inicio)) form.value.fecha_inicio = datos.fecha_inicio;
+
+    showSuccess('Datos del folio encontrados y precargados');
   } catch (err) {
-    // Si no lo encuentra, lo ignoramos o mostramos un mensaje sutil
+    // Sin datos precargados se deja la carga manual, sin mostrar error
     console.log("No se encontraron datos precargados para este folio",err);
-    showError('No se encontraron datos precargados para este folio');
   }
 
 };
@@ -299,10 +401,25 @@ const buscarFolioPrecargado = async () => {
 /* const showModal = ref(false);
  */
 
+/**
+ * Calcula el sellado (sin guardar) y deja el resultado para editarlo.
+ * Si falta monto_contrato lo deriva como alquiler × meses. El payload
+ * convierte montos y cantidades a número, el informe a 1/0 y el tipo
+ * de contrato a 1/2/3; un tipo vacío o desconocido se envía tal cual,
+ * sin forzarlo a Cochera (3).
+ *
+ * @returns {Promise<void>}
+ */
 const handleSubmit = async () => {
   loading.value = true;
   error.value = null;
   resultado.value = null;
+
+  if (form.value.monto_contrato === '' || form.value.monto_contrato == null) {
+    const alquiler = Number(form.value.monto_alquiler);
+    const meses = Number(form.value.cantidad_meses);
+    if (alquiler > 0 && meses > 0) form.value.monto_contrato = alquiler * meses;
+  }
 
   // Mapeamos los datos para que coincidan EXACTAMENTE con lo que probaste en Postman
   const payload = {
@@ -318,8 +435,11 @@ const handleSubmit = async () => {
     cantidad_informes: Number(form.value.cantidad_informes),
     // Agregamos campos que faltaban pero que Postman pide
     inq_prop: form.value.inq_prop === 'SI' ? 'SI' : 'NO',
-    // Mapeo de tipo_contrato si es necesario (ejemplo: Vivienda = 1 comercio = 2, cochera = 3)
-    tipo_contrato: form.value.tipo_contrato === 'Vivienda' ? 1 : form.value.tipo_contrato === 'Comercio' ? 2 : 3
+     // Mapeo de tipo_contrato: solo valores conocidos; '' no se convierte en 3.
+     tipo_contrato: form.value.tipo_contrato === 'Vivienda' ? 1
+       : form.value.tipo_contrato === 'Comercio' ? 2
+       : form.value.tipo_contrato === 'Cochera' ? 3
+       : form.value.tipo_contrato
   };
 
   try {
@@ -335,10 +455,21 @@ const handleSubmit = async () => {
 
 };
 
+/**
+ * Persiste el resultado editado en ResultadoSellado.
+ * Envía el id precargado (`id_registro_sellado`, o '' si no hubo
+ * precarga) junto con el formulario; el backend actualiza ese registro
+ * o, sin id, resuelve el elegible por folio+empresa. Si guarda bien,
+ * limpia el formulario y refresca el listado.
+ *
+ * @param {object} resultadoEditado
+ * @returns {Promise<void>}
+ */
 const guardarRegistro = async (resultadoEditado) => {
   try {
     const payload = {
       ...form.value,
+      id_registro_sellado: form.value.id_registro_sellado,
       resultado: resultadoEditado
     };
     await guardarResultadoService(payload);
@@ -372,10 +503,16 @@ const obtenerRegistros = async () => {
   }
 };
 
+/**
+ * Reinicia el formulario a obtenerFormularioInicial() y limpia
+ * resultado/error. Restaura también los defaults de ese literal
+ * (empresa '1', informe/inq_prop 'NO', cantidad_informes 0 e
+ * id_registro_sellado ''), que un vaciado clave por clave perdería.
+ *
+ * @returns {void}
+ */
 const resetForm = () => {
-  Object.keys(form.value).forEach(k => {
-    form.value[k] = k === 'informe' ? 'NO' : '';
-  });
+  form.value = obtenerFormularioInicial();
   resultado.value = null;
   error.value = null;
 };

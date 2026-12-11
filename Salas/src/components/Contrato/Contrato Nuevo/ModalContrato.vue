@@ -341,9 +341,17 @@ const normalizarInforme = (valor) => {
 }
 
 const normalizarTipoContrato = (valor) => {
-  const tipos = { 1: 'Vivienda', 2: 'Comercio', 3: 'Cochera' }
-  return tipos[valor] ?? valor ?? ''
-}
+  if (valor == null || valor === '') return '';
+  if (typeof valor === 'number') {
+    const tiposNum = { 1: 'Vivienda', 2: 'Comercio', 3: 'Cochera' };
+    return tiposNum[valor] ?? '';
+  }
+  const texto = String(valor).trim();
+  if (['Vivienda', 'Comercio', 'Cochera'].includes(texto)) return texto;
+  const porNumero = { 1: 'Vivienda', 2: 'Comercio', 3: 'Cochera' };
+  if (porNumero[texto]) return porNumero[texto];
+  return '';
+};
 
 /* const getUsuarioOptionValue = (usuario) => {
   if (!usuario) return ''
@@ -353,11 +361,49 @@ const normalizarTipoContrato = (valor) => {
   return usuario
 }
  */
+/**
+ * Arma el estado inicial del formulario desde el contrato recibido.
+ * Prioridad: los datos del proceso (meses y precio) y, si no traen
+ * valor (null/undefined/''; y 0 para el precio), los del sellado
+ * vinculado al proceso (relación `registro_sellado`). Del sellado,
+ * el precio se toma del lado comercial salvo que esté vacío/0, en
+ * cuyo caso se usa el de vivienda. `monto_contrato` viene del sellado
+ * o, si falta, se deriva como precio × meses cuando ambos son
+ * finitos y no vacíos.
+ *
+ * @param {object|null} contrato
+ * @returns {object}
+ */
 const getFormFromContrato = (contrato) => {
   const hc = contrato?.historial_estado_contrato
   const meses = contrato?.meses_contrato
   const precio_alquiler = contrato?.precio_alquiler
   const sellado = contrato?.registro_sellado
+
+  const mesesResueltos = meses ?? sellado?.cantidad_meses ?? ''
+  const comercial = sellado?.monto_alquiler_comercial
+  const comercialVacio =
+    comercial === null || comercial === undefined || comercial === '' || Number(comercial) === 0
+  const montoAlquilerSellado = comercialVacio ? sellado?.monto_alquiler_vivienda : comercial
+  const precioSinValor =
+    precio_alquiler === null ||
+    precio_alquiler === undefined ||
+    precio_alquiler === '' ||
+    Number(precio_alquiler) === 0
+  const precioResuelto = precioSinValor ? (montoAlquilerSellado ?? '') : precio_alquiler
+
+  let monto_contrato = sellado?.monto_contrato
+  if (monto_contrato === null || monto_contrato === undefined || monto_contrato === '') {
+    const precioNumero = Number(precioResuelto)
+    const mesesNumero = Number(mesesResueltos)
+    monto_contrato =
+      precioResuelto !== '' &&
+      mesesResueltos !== '' &&
+      Number.isFinite(precioNumero) &&
+      Number.isFinite(mesesNumero)
+        ? precioNumero * mesesNumero
+        : ''
+  }
 
   return {
     id_estado: hc?.id_estado ?? '',
@@ -370,11 +416,11 @@ const getFormFromContrato = (contrato) => {
     fecha_autorizacion: normalizarFecha(hc?.fecha_autorizacion),
     fecha_inicio_contrato: normalizarFecha(sellado?.fecha_inicio),
     fecha_finalizacion_firma_cobro: normalizarFecha(hc?.fecha_finalizacion_firma_cobro),
-    cant_meses: meses ?? sellado?.cantidad_meses ?? '',
-    precio_alquiler: precio_alquiler ?? sellado?.monto_alquiler_comercial ?? '',
+    cant_meses: mesesResueltos,
+    precio_alquiler: precioResuelto,
     folio: contrato?.propiedad?.folios ?? [],
     monto: sellado?.monto_documento ?? '',
-    monto_contrato: sellado?.monto_contrato ?? '',
+    monto_contrato,
     chojas: sellado?.hojas ?? '',
     informe: normalizarInforme(sellado?.informe),
     CantInforme: sellado?.cantidad_informes ?? '',
@@ -430,16 +476,36 @@ const formatearFolio = (folios) => {
   )
 }
 
+/**
+ * Valida y emite el contrato editado (evento 'guardar').
+ * Si el estado exige observación y no hay, corta con error. Cuando
+ * precio y meses son finitos y > 0 recalcula monto_contrato como
+ * precio × meses y ese valor pisa al del formulario en el payload;
+ * si no, se conserva el monto_contrato cargado.
+ *
+ * @returns {void}
+ */
 const guardarCambios = () => {
   if (observacionInvalida.value) {
     showError('Debe ingresar una observación para este estado.')
     return
   }
 
+  const precioNumero = Number(form.value.precio_alquiler)
+  const mesesNumero = Number(form.value.cant_meses)
+  const monto_contrato =
+    Number.isFinite(precioNumero) &&
+    Number.isFinite(mesesNumero) &&
+    precioNumero > 0 &&
+    mesesNumero > 0
+      ? precioNumero * mesesNumero
+      : form.value.monto_contrato
+
   emit('guardar', {
     id_proceso: props.contrato?.id,
     id_historial: props.contrato?.id_historial_estado_contrato,
     ...form.value,
+    monto_contrato,
   })
 }
 
