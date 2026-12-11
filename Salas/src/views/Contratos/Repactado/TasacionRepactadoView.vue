@@ -119,7 +119,7 @@
                   <div>{{ repactado.apellidoNombre || '—' }}</div>
                   <small v-if="repactado.telefono" class="text-muted">{{ repactado.telefono }}</small>
                 </td>
-                <td class="text-start">{{ repactado.direccion || '—' }}</td>
+                <td>{{ repactado.direccion || '—' }}</td>
                 <td>
                   <div>{{ repactado.propietario || '—' }}</div>
                   <small v-if="repactado.telefonoPropietario" class="text-muted">{{ repactado.telefonoPropietario }}</small>
@@ -144,12 +144,12 @@
                     Sin tasación
                   </span>
                 </td>
-                <td>{{ repactado.usuarioTasacion || '—' }}</td>
+                <td>{{ repactado.usuarioTasacionUsername || '—' }}</td>
                 <td>
                   <button type="button" class="btn btn-primary btn-sm text-nowrap"
                     :disabled="!repactado.propiedadId || !repactado.empresaPropiedadId"
                     @click="abrirTasacion(repactado)">
-                    <i class="bi bi-pencil-square me-1"></i>Cargar tasación
+                    <i class="bi bi-pencil-square me-1"></i>Cargar
                   </button>
                 </td>
               </tr>
