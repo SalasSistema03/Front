@@ -249,3 +249,61 @@ $fondoChat: #eef6f5
   select.form-control
     font-size: 2vh !important
     height: 5.4vh !important
+
+.tasaciones-body-scroll-tasacion
+  max-height: 72vh
+  overflow-y: auto
+  overflow-x: hidden
+
+// Modal de tasacion (carga/edicion/ver): pantalla completa sin scroll, cards compactas.
+// Los estilos de layout de este modal viven aca (SASS), no en el <style> del componente.
+.tasacion-modal-body
+  height: calc(100vh - 175px)
+  max-height: none
+  overflow: hidden
+  align-items: flex-start
+  align-content: flex-start
+
+.modal-body:has(> .tasacion-modal-body)
+  overflow: hidden
+
+.tasacion-modal-body
+  .card
+    border-radius: 0.5rem
+    // Sin overflow hidden: recortaria los predictivos (calle y propietario) que flotan sobre la card
+
+  .card-header
+    background-color: white
+    padding-top: 0.35rem
+    padding-bottom: 0.35rem
+
+  .card-body
+    padding: 0.5rem 0.75rem 0.25rem
+    min-height: 25vh
+
+  .form-group
+    margin-bottom: 0.35rem
+
+  label
+    height: 20px
+    font-size: 12px
+    font-weight: 600
+    margin-bottom: 2px
+
+  .card-header .tasacion-seccion-header
+    height: 15px
+    min-height: 15px
+    margin-bottom: 0
+    border-bottom: none
+    padding-top: 0
+    white-space: nowrap
+    color: $verdeSalas
+    font-size: 15px
+
+  .card-header .contrato-seccion-header
+    height: 32px
+    min-height: 32px
+    margin-bottom: 0
+    border-bottom: none
+    padding-top: 0
+    white-space: nowrap

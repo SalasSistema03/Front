@@ -46,6 +46,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import BaseModal from '@/components/base/BaseModal.vue'
+import { urlImagen } from '@/utils/urlImagenes.js'
 
 const emit = defineEmits(['close'])
 
@@ -74,7 +75,7 @@ const imagenes = computed(() => (Array.isArray(props.fotos) ? props.fotos : []))
 const srcImagenActual = computed(() => {
   const foto = imagenes.value[currentIndex.value]
   if (!foto?.url) return ''
-  return `http://10.10.10.191${foto.url}`
+  return urlImagen(foto.url)
 })
 
 function prev() {

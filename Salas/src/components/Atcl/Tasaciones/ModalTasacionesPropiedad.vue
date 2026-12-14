@@ -1,5 +1,5 @@
 <template>
-  <BaseModal :show="show" size="xl" @close="emit('close')">
+  <BaseModal :show="show" size="fullscreen" @close="emit('close')">
     <template #title>
       <i
         :class="soloLectura ? 'bi bi-eye me-2' : tasacionData ? 'bi bi-pencil-square me-2' : 'bi bi-cloud-upload me-2'"></i>
@@ -7,202 +7,302 @@
     </template>
 
     <template #body>
-      <div class="row tasaciones-body-scroll">
-        <div class="col-12 row">
-          <div class="contrato-seccion-header">
-            <i class="bi bi-diagram-3"></i>
-            <span>DATOS DE LA PROPIEDAD</span>
-          </div>
-          <div class="col-md-2 form-group">
-            <label for="inmueble">Inmueble</label>
-            <select id="inmueble" class="form-control form-control-sm" v-model="form.inmuebleId"
-              :disabled="soloLectura">
-              <option value="">Seleccione un inmueble</option>
-              <option v-for="inmueble in inmuebles" :key="inmueble.id" :value="inmueble.id">
-                {{ inmueble.inmueble }}
-              </option>
-            </select>
-          </div>
-          <div class="col-md-3 form-group">
-            <label for="input-calle">Calle</label>
-            <div class="position-relative">
-              <input type="text" class="form-control form-control-sm" id="input-calle" placeholder="Calle"
-                v-model="calleSeleccionada" @input="filtrarCallesTasacion" @focus="mostrarLista" :disabled="soloLectura"
-                @blur="ocultarSugerencias" autocomplete="off" />
+      <div class="row tasaciones-body-scroll-tasacion tasacion-modal-body">
+        <div class="col-md-9 row">
+          <div class="col-md-8 mb-2 px-2">
+            <div class="card shadow-sm h-100">
+              <div class="card-header">
+                <div class="tasacion-seccion-header">
+                  <i class="bi bi-house-door"></i>
+                  <span> - DATOS DE LA PROPIEDAD</span>
+                </div>
+              </div>
+              <div class="card-body row pb-2 d-flex justify-content-center">
+                <div class="col-md-3 form-group px-2">
+                  <label for="inmueble">Inmueble</label>
+                  <select id="inmueble" class="form-control form-control-sm" v-model="form.inmuebleId"
+                    :disabled="soloLectura">
+                    <option value="">Seleccione un inmueble</option>
+                    <option v-for="inmueble in inmuebles" :key="inmueble.id" :value="inmueble.id">
+                      {{ inmueble.inmueble }}
+                    </option>
+                  </select>
+                </div>
+                <div class="col-md-4 form-group px-2">
+                  <label for="input-calle">Calle</label>
+                  <div class="position-relative">
+                    <input type="text" class="form-control form-control-sm" id="input-calle" placeholder="Calle"
+                      v-model="calleSeleccionada" @input="filtrarCallesTasacion" @focus="mostrarLista"
+                      :disabled="soloLectura" @blur="ocultarSugerencias" autocomplete="off" />
 
-              <ul v-if="!soloLectura && mostrarSugerencias && callesFiltradas.length"
-                class="position-absolute w-100 list-unstyled bg-white border border-top-0 shadow-sm busqueda-select"
-                style="z-index: 1060; max-height: 200px; overflow-y: auto; top: 100%; left: 0;">
-                <li v-for="calle in callesFiltradas" :key="calle.id" @mousedown="seleccionarCalleTasacion(calle)"
-                  class="px-3 py-2 cursor-pointer hover:bg-light">
-                  {{ calle.name }}
-                </li>
-              </ul>
+                    <ul v-if="!soloLectura && mostrarSugerencias && callesFiltradas.length"
+                      class="position-absolute w-100 list-unstyled bg-white border border-top-0 shadow-sm busqueda-select"
+                      style="z-index: 1060; max-height: 200px; overflow-y: auto; top: 100%; left: 0;">
+                      <li v-for="calle in callesFiltradas" :key="calle.id" @mousedown="seleccionarCalleTasacion(calle)"
+                        class="px-3 py-2 cursor-pointer hover:bg-light">
+                        {{ calle.name }}
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+                <div class="col-md-2 form-group px-2">
+                  <label for="numero-calle">Nº Calle</label>
+                  <input type="text" id="numero-calle" class="form-control form-control-sm" autocomplete="off"
+                    placeholder="9100" v-model="form.numeroCalle" :disabled="soloLectura" />
+                </div>
+                <div class="col-md-1 form-group px-2">
+                  <label for="piso">Piso</label>
+                  <input type="text" id="piso" class="form-control form-control-sm" autocomplete="off" placeholder="1"
+                    v-model="form.piso" :disabled="soloLectura" />
+                </div>
+                <div class="col-md-2 form-group px-2">
+                  <label for="departamento">Departamento</label>
+                  <input type="text" id="departamento" class="form-control form-control-sm" autocomplete="off"
+                    placeholder="A" v-model="form.departamento" :disabled="soloLectura" />
+                </div>
+                <div class="col-md-4 form-group px-2">
+                  <label for="localidad">Localidad</label>
+                  <select id="localidad" class="form-control form-control-sm" v-model="form.localidadId"
+                    :disabled="soloLectura">
+                    <option value="">Seleccione una localidad</option>
+                    <option v-for="localidad in localidades" :key="localidad.id" :value="localidad.id">
+                      {{ localidad.name }}
+                    </option>
+                  </select>
+                </div>
+                <div class="col-md-2 form-group px-2">
+                  <label for="folio">Folio</label>
+                  <input id="folio" type="number" class="form-control form-control-sm" autocomplete="off"
+                    placeholder="1234" v-model.number="form.folio" :disabled="soloLectura" />
+                </div>
+                <div class="col-md-2 form-group px-2">
+                  <label for="m2-lote">m² Lote</label>
+                  <input id="m2-lote" type="number" step="1" min="0" class="form-control form-control-sm"
+                    autocomplete="off" placeholder="Ej: 500" v-model.number="form.m2Lote" :disabled="soloLectura" />
+                </div>
+                <div class="col-md-2 form-group px-2">
+                  <label for="m2-cub">m² Cub.</label>
+                  <input id="m2-cub" type="number" step="1" min="0" class="form-control form-control-sm"
+                    autocomplete="off" placeholder="Ej: 300" v-model.number="form.m2Cub" :disabled="soloLectura" />
+                </div>
+              </div>
             </div>
           </div>
-          <div class="col-md-2 form-group">
-            <label for="numero-calle">Nº Calle</label>
-            <input type="text" id="numero-calle" class="form-control form-control-sm" autocomplete="off"
-              placeholder="9100" v-model="form.numeroCalle" :disabled="soloLectura" />
-          </div>
-          <div class="col-md-1 form-group">
-            <label for="piso">Piso</label>
-            <input type="text" id="piso" class="form-control form-control-sm" autocomplete="off" placeholder="1"
-              v-model="form.piso" :disabled="soloLectura" />
-          </div>
-          <div class="col-md-2 form-group">
-            <label for="departamento">Departamento</label>
-            <input type="text" id="departamento" class="form-control form-control-sm" autocomplete="off" placeholder="A"
-              v-model="form.departamento" :disabled="soloLectura" />
-          </div>
-          <div class="col-md-2 form-group">
-            <label for="localidad">Localidad</label>
-            <select id="localidad" class="form-control form-control-sm" v-model="form.localidadId"
-              :disabled="soloLectura">
-              <option value="">Seleccione una localidad</option>
-              <option v-for="localidad in localidades" :key="localidad.id" :value="localidad.id">
-                {{ localidad.name }}
-              </option>
-            </select>
-          </div>
-          <div class="col-md-2 form-group">
-            <label for="folio">Folio</label>
-            <input id="folio" type="number" class="form-control form-control-sm" autocomplete="off" placeholder="1234"
-              v-model.number="form.folio" :disabled="soloLectura" />
-          </div>
-          <div class="col-md-2 form-group">
-            <label for="m2-lote">m² Lote</label>
-            <input id="m2-lote" type="number" step="1" min="0" class="form-control form-control-sm"
-              autocomplete="off" placeholder="Ej: 500" v-model.number="form.m2Lote" :disabled="soloLectura" />
-          </div>
-          <div class="col-md-2 form-group">
-            <label for="m2-cub">m² Cub.</label>
-            <input id="m2-cub" type="number" step="1" min="0" class="form-control form-control-sm"
-              autocomplete="off" placeholder="Ej: 300" v-model.number="form.m2Cub" :disabled="soloLectura" />
+
+          <div class="col-md-4 mb-2 px-2">
+            <div class="card shadow-sm h-100">
+              <div class="card-header">
+                <div class="tasacion-seccion-header">
+                  <i class="bi bi-person"></i>
+                  <span> - DATOS DEL PROPIETARIO</span>
+                </div>
+              </div>
+              <div class="card-body row pb-2 d-flex justify-content-center">
+                <div class="col-md-12 form-group px-2 position-relative">
+                  <label for="propietario">Propietario</label>
+                  <div class="input-group input-group-sm shadow-sm">
+                    <span class="input-group-text bg-white border-end-0 text-muted">
+                      <i class="bi bi-search"></i>
+                    </span>
+                    <input id="propietario" type="text" class="form-control border-start-0 ps-0"
+                      placeholder="Buscar por apellido o DNI..." v-model="form.propietario" @input="buscarPropietario"
+                      :disabled="soloLectura" autocomplete="off" />
+                  </div>
+                  <ul v-if="!soloLectura && sugerenciasPropietario.length"
+                    class="list-group position-absolute w-100 shadow sugerencias-propietario">
+                    <li v-for="persona in sugerenciasPropietario" :key="persona.id"
+                      class="list-group-item list-group-item-action cursor-pointer py-2 small fw-semibold"
+                      @click="seleccionarPropietario(persona)">
+                      <i class="bi bi-person-check text-primary me-2"></i>
+                      {{ persona.apellido }}, {{ persona.nombre }}
+                      <span class="text-muted fw-normal ms-1">({{ persona.documento || 'Sin DNI' }})</span>
+                    </li>
+                  </ul>
+                </div>
+                <div class="col-md-12 form-group px-2">
+                  <label for="ingreso">Ingreso</label>
+                  <select id="ingreso" class="form-control form-control-sm" v-model="form.ingreso"
+                    :disabled="soloLectura">
+                    <option value="">Seleccione un ingreso</option>
+                    <option v-for="item in ingreso" :key="item" :value="item">
+                      {{ item }}
+                    </option>
+                  </select>
+                </div>
+                <div v-if="!soloLectura" class="col-md-12 form-group px-3">
+                  <button type="button" class="btn btn-secondary btn-sm w-100 fw-bold shadow-sm"
+                    @click="abrirModalCargaPersona">
+                    <i class="bi bi-person-vcard"></i> Crear Nueva Persona
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
 
-        </div>
+          <div class="col-md-7  px-2">
+            <div class="card shadow-sm h-100">
+              <div class="card-header">
+                <div class="tasacion-seccion-header">
+                  <i class="bi bi-calculator"></i>
+                  <span> - DATOS DE LA TASACION</span>
+                </div>
+              </div>
+              <div class="card-body row pb-2 d-flex justify-content-center">
+                <div class="col-md-4 form-group px-2">
+                  <label for="tipo-tasacion">Tipo Tasacion</label>
+                  <select id="tipo-tasacion" class="form-control form-control-sm" v-model="form.tipoTasacion"
+                    :disabled="soloLectura">
+                    <option value="">Seleccione tasacion</option>
+                    <option v-for="tipo in TipoTasacion" :key="tipo" :value="tipo">
+                      {{ tipo }}
+                    </option>
+                  </select>
+                </div>
+                <div class="col-md-3 form-group px-2">
+                  <label for="tasacion-venta">Venta</label>
+                  <input id="tasacion-venta" type="text" inputmode="numeric" class="form-control form-control-sm"
+                    autocomplete="off" placeholder="U$S 40.000" :disabled="soloLectura || bloquearTasacionVenta"
+                    :value="formatearMonto(form.tasacionVenta)" @input="actualizarMonto($event, 'tasacionVenta')" />
+                </div>
+                <div class="col-md-3 form-group px-2">
+                  <label for="tasacion-alquiler">Alquiler</label>
+                  <input id="tasacion-alquiler" type="text" inputmode="numeric" class="form-control form-control-sm"
+                    autocomplete="off" placeholder="$ 100.000" :disabled="soloLectura || bloquearTasacionAlquiler"
+                    :value="formatearMonto(form.tasacionAlquiler)"
+                    @input="actualizarMonto($event, 'tasacionAlquiler')" />
+                </div>
+                <div class="col-md-3 form-group px-2">
+                  <label for="costo-tasacion">Precio</label>
+                  <input id="costo-tasacion" type="text" inputmode="numeric" class="form-control form-control-sm"
+                    autocomplete="off" placeholder="$ 15.00 " :value="formatearMonto(form.costoTasacion)"
+                    @input="actualizarMonto($event, 'costoTasacion')" :disabled="soloLectura" />
+                </div>
+                <div class="col-md-2 form-group px-2">
+                  <label for="tasador">Tasador</label>
+                  <select id="tasador" class="form-control form-control-sm" v-model="form.tasadorId"
+                    :disabled="soloLectura">
+                    <option value="">Seleccione un tasador</option>
+                    <option v-for="tasador in tasadores" :key="tasador.id_usuario_sector" :value="tasador.id_usuario">
+                      {{ tasador.usuario_username }}
+                    </option>
+                  </select>
+                </div>
+                <div class="col-md-3 form-group px-2">
+                  <label for="tasacion-informada">Informada Prop</label>
+                  <select id="tasacion-informada" class="form-control form-control-sm" v-model="form.tasacionInformada"
+                    :disabled="soloLectura">
+                    <option value="">Seleccione una opción</option>
+                    <option v-for="item in tasacionInformada" :key="item" :value="item">
+                      {{ item }}
+                    </option>
+                  </select>
+                </div>
+                <div class="col-md-3 form-group px-2">
+                  <label for="fecha-tasacion">Fecha</label>
+                  <input id="fecha-tasacion" type="date" class="form-control form-control-sm" v-model="form.fecha"
+                    :disabled="soloLectura" />
 
-        <div class="col-12 row">
-          <div class="contrato-seccion-header pt-3">
-            <i class="bi bi-diagram-3"></i>
-            <span>DATOS DEL PROPIETARIO</span>
+                </div>
+              </div>
+            </div>
           </div>
-          <div class="col-md-4 form-group position-relative">
-            <label for="propietario">Propietario</label>
-            <input id="propietario" type="text" class="form-control form-control-sm"
-              placeholder="Buscar por apellido o DNI..." v-model="form.propietario" @input="buscarPropietario"
-              :disabled="soloLectura" autocomplete="off" />
-            <ul v-if="!soloLectura && sugerenciasPropietario.length"
-              class="list-group position-absolute w-100 shadow sugerencias-propietario">
-              <li v-for="persona in sugerenciasPropietario" :key="persona.id"
-                class="list-group-item list-group-item-action cursor-pointer py-2 small fw-semibold"
-                @click="seleccionarPropietario(persona)">
-                <i class="bi bi-person-check text-primary me-2"></i>
-                {{ persona.apellido }}, {{ persona.nombre }}
-                <span class="text-muted fw-normal ms-1">({{ persona.documento || 'Sin DNI' }})</span>
-              </li>
-            </ul>
-          </div>
-          <!-- <div class="col-md-3 form-group">
-          <label for="telefono">Nº Telefono</label>
-          <input
-            id="telefono"
-            type="text"
-            class="form-control form-control-sm"
-            autocomplete="off"
-          />
-        </div> -->
-          <div class="col-md-3 form-group">
-            <label for="ingreso">Ingreso</label>
-            <select id="ingreso" class="form-control form-control-sm" v-model="form.ingreso" :disabled="soloLectura">
-              <option value="">Seleccione un ingreso</option>
-              <option v-for="item in ingreso" :key="item" :value="item">
-                {{ item }}
-              </option>
-            </select>
-          </div>
-          <div v-if="!soloLectura" class="col-md-3 mt-4">
-            <button type="button" class="btn btn-outline-dark btn-sm w-100 fw-bold shadow-sm"
-              @click="abrirModalCargaPersona">
-              <i class="bi bi-person-vcard"></i> Crear Nueva Persona
-            </button>
-          </div>
-        </div>
 
-        <div class="col-12 row">
-          <div class="contrato-seccion-header pt-3">
-            <i class="bi bi-diagram-3"></i>
-            <span>DATOS DE LA TASACION</span>
-          </div>
-          <div class="col-md-2 form-group">
-            <label for="tipo-tasacion">Tipo Tasacion</label>
-            <select id="tipo-tasacion" class="form-control form-control-sm" v-model="form.tipoTasacion"
-              :disabled="soloLectura">
-              <option value="">Seleccione tasacion</option>
-              <option v-for="tipo in TipoTasacion" :key="tipo" :value="tipo">
-                {{ tipo }}
-              </option>
-            </select>
-          </div>
-          <div class="col-md-2 form-group">
-            <label for="tasacion-venta">Venta</label>
-            <input id="tasacion-venta" type="text" inputmode="numeric" class="form-control form-control-sm"
-              autocomplete="off" placeholder="U$S 40.000" :disabled="soloLectura || bloquearTasacionVenta"
-              :value="formatearMonto(form.tasacionVenta)" @input="actualizarMonto($event, 'tasacionVenta')" />
-          </div>
-          <div class="col-md-2 form-group">
-            <label for="tasacion-alquiler">Alquiler</label>
-            <input id="tasacion-alquiler" type="text" inputmode="numeric" class="form-control form-control-sm"
-              autocomplete="off" placeholder="$ 100.000" :disabled="soloLectura || bloquearTasacionAlquiler"
-              :value="formatearMonto(form.tasacionAlquiler)" @input="actualizarMonto($event, 'tasacionAlquiler')" />
-          </div>
-          <div class="col-md-2 form-group">
-            <label for="costo-tasacion">Precio</label>
-            <input id="costo-tasacion" type="text" inputmode="numeric" class="form-control form-control-sm"
-              autocomplete="off" placeholder="$ 15.00 " :value="formatearMonto(form.costoTasacion)"
-              @input="actualizarMonto($event, 'costoTasacion')" :disabled="soloLectura" />
-          </div>
-          <div class="col-md-2 form-group">
-            <label for="tasador">Tasador</label>
-            <select id="tasador" class="form-control form-control-sm" v-model="form.tasadorId" :disabled="soloLectura">
-              <option value="">Seleccione un tasador</option>
-              <option v-for="tasador in tasadores" :key="tasador.id_usuario_sector" :value="tasador.id_usuario">
-                {{ tasador.usuario_username }}
-              </option>
-            </select>
-          </div>
-          <div class="col-md-2 form-group">
-            <label for="tasacion-informada">Informada Prop</label>
-            <select id="tasacion-informada" class="form-control form-control-sm" v-model="form.tasacionInformada"
-              :disabled="soloLectura">
-              <option value="">Seleccione una opción</option>
-              <option v-for="item in tasacionInformada" :key="item" :value="item">
-                {{ item }}
-              </option>
-            </select>
-          </div>
-          <div class="col-md-2 form-group">
-            <label for="fecha-tasacion">Fecha</label>
-            <input id="fecha-tasacion" type="date" class="form-control form-control-sm" v-model="form.fecha"
-              :disabled="soloLectura" />
-
+          <div class="col-md-5 px-2">
+            <div class="card shadow-sm h-100">
+              <div class="card-header">
+                <div class="tasacion-seccion-header">
+                  <i class="bi bi-chat-left-text"></i>
+                  <span> - OBSERVACIONES</span>
+                </div>
+              </div>
+              <div class="card-body row pb-2">
+                <div class="col-md-12 form-group px-2">
+                  <label for="observaciones">Observaciones</label>
+                  <textarea id="observaciones" class="form-control form-control-sm" rows="5"
+                    v-model="form.observaciones" :disabled="soloLectura"></textarea>
+                </div>
+              </div>
+            </div>
           </div>
 
         </div>
 
 
-        <div class="contrato-seccion-header pt-3">
-          <i class="bi bi-diagram-3"></i>
-          <span>OBSERVACIONES</span>
-        </div>
-        <div class="col-md-12 form-group">
-          <label for="observaciones">Observaciones</label>
-          <textarea id="observaciones" class="form-control form-control-sm" rows="2" v-model="form.observaciones"
-            :disabled="soloLectura"></textarea>
+        <div class="col-md-3  px-2">
+          <div class="card shadow-sm h-100">
+            <div class="card-header">
+              <div class="tasacion-seccion-header">
+                <i class="bi-camera"></i>
+                <span> - FOTOS DE LA TASACIÓN</span>
+              </div>
+            </div>
+            <div class="card-body row pb-2 d-flex justify-content-center">
+
+              <div v-if="!soloLectura" class="form-group px-2">
+                <label for="fotos-tasacion">Seleccionar fotos</label>
+                <input id="fotos-tasacion" type="file" class="form-control form-control-sm mb-3"
+                  accept="image/jpeg, image/jpg, image/png" multiple @change="agregarFotosPendientes" />
+                <!-- <small class="text-muted">JPG o PNG. Las fotos nuevas, los comentarios y las eliminaciones se aplican al
+                  guardar la tasación.</small> -->
+              </div>
+
+              <!-- Carrusel estilo PropiedadDetalleView: imagen + barra de comentario por foto -->
+              <div v-if="slidesFotos.length" id="carouselFotosTasacion" class="carousel slide px-2">
+                <div class="carousel-inner w-100 rounded shadow-sm bg-dark">
+                  <div v-for="(slide, i) in slidesFotos" :key="slide.clave" class="carousel-item w-100"
+                    :class="{ active: i === indiceFoto }">
+                    <div class="d-flex flex-column w-100">
+                      <div class="position-relative overflow-hidden"
+                        :style="{ height: '40vh', cursor: slide.tipo === 'existente' ? 'pointer' : 'default' }"
+                        @click="abrirVisorFoto(slide, i)">
+                        <img :src="slide.src" class="position-absolute top-0 start-0 w-100 h-100"
+                          style="object-fit: cover"
+                          :alt="slide.tipo === 'existente' ? 'Foto de la tasación' : 'Foto nueva de la tasación'">
+                        <span v-if="slide.tipo === 'nueva'"
+                          class="badge bg-warning text-dark position-absolute top-0 start-0 m-2">
+                          Foto nueva
+                        </span>
+                      </div>
+                      <div class="p-2 bg-white flex-shrink-0 border-top d-flex gap-1 align-items-center">
+                        <input v-if="slide.tipo === 'existente'" type="text"
+                          class="form-control form-control-sm bg-light flex-grow-1" placeholder="Comentario..."
+                          v-model="slide.foto.notes" :disabled="soloLectura">
+                        <input v-else type="text" class="form-control form-control-sm bg-light flex-grow-1"
+                          placeholder="Comentario..." v-model="slide.foto.comentario" :disabled="soloLectura">
+                        <button v-if="!soloLectura && slide.tipo === 'existente'" type="button"
+                          class="btn btn-danger btn-sm flex-shrink-0" @click="eliminarFotoExistente(slide.foto.id)">
+                          Eliminar
+                        </button>
+                        <button v-if="!soloLectura && slide.tipo === 'nueva'" type="button"
+                          class="btn btn-danger btn-sm flex-shrink-0" @click="quitarFotoPendiente(slide.indice)">
+                          Quitar
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <button v-if="slidesFotos.length > 1" class="carousel-control-prev" type="button"
+                  aria-label="Foto anterior" @click="fotoAnterior">
+                  <span class="carousel-control-prev-icon bg-dark rounded-circle p-1"
+                    style="width: 1.5rem; height: 1.5rem"></span>
+                </button>
+                <button v-if="slidesFotos.length > 1" class="carousel-control-next" type="button"
+                  aria-label="Foto siguiente" @click="fotoSiguiente">
+                  <span class="carousel-control-next-icon bg-dark rounded-circle p-1"
+                    style="width: 1.5rem; height: 1.5rem"></span>
+                </button>
+              </div>
+
+              <div v-else
+                class="d-flex align-items-center justify-content-center text-muted border rounded bg-light px-2"
+                style="height: 120px">
+                <i class="bi bi-camera-fill fs-3 me-2"></i> Sin fotos cargadas.
+              </div>
+            </div>
+          </div>
         </div>
 
-        <SeccionFotosTasacion ref="seccionFotosRef" :fotos="tasacionData?.fotos || []" :solo-lectura="soloLectura" />
       </div>
     </template>
     <template #footer>
@@ -224,12 +324,16 @@
 
   <ModalCargaPersona :persona-data="personaParaVer" :show="modalCargaAbierto" @close="modalCargaAbierto = false">
   </ModalCargaPersona>
+
+  <ModalImagenesPropiedad :propiedad="propiedadVisor" :fotos="fotosExistentes" :index="indiceVisorFoto"
+    :show="mostrarVisorFotos" @close="mostrarVisorFotos = false" />
 </template>
 
 <script setup>
 import BaseModal from '@/components/base/BaseModal.vue'
 import ModalCargaPersona from '@/components/Atcl/Propiedad/ModalCargaPersona.vue'
-import SeccionFotosTasacion from '@/components/Atcl/Tasaciones/SeccionFotosTasacion.vue'
+import ModalImagenesPropiedad from '@/components/Atcl/Propiedad/ModalImagenesPropiedad.vue'
+import { urlImagen } from '@/utils/urlImagenes.js'
 import {
   buscaPersona,
   getInmueble,
@@ -237,7 +341,7 @@ import {
   actualizarTasacion,
   eliminarTasacion as eliminarTasacionApi,
 } from '@/Services/api/Atcl/AtclApi'
-import { reactive, ref, onMounted, watch } from 'vue'
+import { reactive, ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useLocalidades } from '../../../composables/atcl/useLocalidades'
 import { useCalleAutocomplete } from '../../../composables/atcl/useCalleAutocomplete'
 import { useCurrencyInput } from '../../../composables/useCurrencyInput'
@@ -411,7 +515,92 @@ const asesoresTasadores = async () => {
 
 const guardando = ref(false)
 const eliminando = ref(false)
-const seccionFotosRef = ref(null)
+
+// Fotos de la tasación (antes en SeccionFotosTasacion.vue, unificado acá):
+// existentes editables, nuevas pendientes y eliminadas; todo se aplica al guardar.
+const fotosExistentes = ref([])
+const notasOriginalesFotos = ref({})
+const fotosPendientes = ref([])
+const fotosEliminadas = ref([])
+const indiceFoto = ref(0)
+
+function inicializarFotos(fotos) {
+  const lista = fotos || []
+  fotosExistentes.value = lista.map((f) => ({ ...f }))
+  notasOriginalesFotos.value = Object.fromEntries(lista.map((f) => [f.id, f.notes ?? '']))
+  fotosPendientes.value = []
+  fotosEliminadas.value = []
+  indiceFoto.value = 0
+}
+
+watch(() => props.tasacionData?.fotos, inicializarFotos, { immediate: true })
+
+function agregarFotosPendientes(event) {
+  const archivos = Array.from(event.target.files || [])
+  archivos.forEach((file) => {
+    fotosPendientes.value.push({
+      file,
+      preview: URL.createObjectURL(file),
+      comentario: '',
+    })
+  })
+  // Mostrar la última foto recién agregada
+  indiceFoto.value = Math.max(slidesFotos.value.length - 1, 0)
+  event.target.value = ''
+}
+
+function quitarFotoPendiente(index) {
+  URL.revokeObjectURL(fotosPendientes.value[index].preview)
+  fotosPendientes.value.splice(index, 1)
+}
+
+function eliminarFotoExistente(fotoId) {
+  if (!confirm('¿Eliminar esta foto?')) return
+  fotosExistentes.value = fotosExistentes.value.filter((f) => f.id !== fotoId)
+  fotosEliminadas.value.push(fotoId)
+}
+
+onBeforeUnmount(() => {
+  fotosPendientes.value.forEach((f) => URL.revokeObjectURL(f.preview))
+})
+
+// Carrusel: una sola lista (existentes + nuevas) con índice actual y navegación circular
+const slidesFotos = computed(() => [
+  ...fotosExistentes.value.map((f) => ({ clave: `existente-${f.id}`, src: urlImagen(f.url), tipo: 'existente', foto: f })),
+  ...fotosPendientes.value.map((f, i) => ({ clave: `pendiente-${i}`, src: f.preview, tipo: 'nueva', foto: f, indice: i })),
+])
+
+watch(() => slidesFotos.value.length, (total) => {
+  if (indiceFoto.value > total - 1) indiceFoto.value = Math.max(total - 1, 0)
+})
+
+function fotoAnterior() {
+  const total = slidesFotos.value.length
+  if (total > 1) indiceFoto.value = (indiceFoto.value - 1 + total) % total
+}
+
+function fotoSiguiente() {
+  const total = slidesFotos.value.length
+  if (total > 1) indiceFoto.value = (indiceFoto.value + 1) % total
+}
+
+// Visor de fotos (mismo modal que en PropiedadDetalleView): clic en una foto existente lo abre en ese índice
+const mostrarVisorFotos = ref(false)
+const indiceVisorFoto = ref(0)
+
+const propiedadVisor = computed(() => ({
+  calle: { name: props.tasacionData?.calle_relacion?.name || 'Tasación' },
+  numero_calle: props.tasacionData?.numero_calle || '',
+  piso: props.tasacionData?.piso || '',
+  departamento: props.tasacionData?.departamento || '',
+}))
+
+function abrirVisorFoto(slide, indice) {
+  if (slide.tipo !== 'existente') return
+  // Las existentes van primero en el carrusel: el índice del slide coincide con el del visor
+  indiceVisorFoto.value = indice
+  mostrarVisorFotos.value = true
+}
 
 const resetForm = () => {
   form.inmuebleId = ''
@@ -483,6 +672,7 @@ watch(
       } else {
         resetForm()
       }
+      inicializarFotos(props.tasacionData?.fotos || [])
     }
   },
   { immediate: true }
@@ -500,16 +690,18 @@ const guardarTasacion = async () => {
   })
 
   // Fotos: nuevas (fotos[] + comentarios[] en el mismo orden), eliminadas y comentarios editados
-  const cambiosFotos = seccionFotosRef.value?.obtenerCambios() ?? { nuevas: [], eliminadas: [], modificadas: [] }
-  cambiosFotos.nuevas.forEach((foto) => {
+  fotosPendientes.value.forEach((foto) => {
     formData.append('fotos[]', foto.file)
     formData.append('comentarios[]', foto.comentario ?? '')
   })
-  if (cambiosFotos.eliminadas.length) {
-    formData.append('fotos_eliminadas', JSON.stringify(cambiosFotos.eliminadas))
+  if (fotosEliminadas.value.length) {
+    formData.append('fotos_eliminadas', JSON.stringify(fotosEliminadas.value))
   }
-  if (cambiosFotos.modificadas.length) {
-    formData.append('fotos_modificadas', JSON.stringify(cambiosFotos.modificadas))
+  const fotosModificadas = fotosExistentes.value
+    .filter((f) => (f.notes ?? '') !== (notasOriginalesFotos.value[f.id] ?? ''))
+    .map((f) => ({ id: f.id, notes: f.notes ?? '' }))
+  if (fotosModificadas.length) {
+    formData.append('fotos_modificadas', JSON.stringify(fotosModificadas))
   }
 
   guardando.value = true

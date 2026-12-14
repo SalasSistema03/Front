@@ -120,6 +120,11 @@ describe('ModalTasacionesPropiedad', () => {
       expect(wrapper.text()).toContain('Carga de Tasaciones')
     })
 
+    it('se abre a pantalla completa (size fullscreen)', () => {
+      const wrapper = mountModal()
+      expect(wrapper.findComponent({ name: 'BaseModal' }).props('size')).toBe('fullscreen')
+    })
+
     it('muestra título "Editar Tasación" en modo edición', () => {
       const wrapper = mountModal({ tasacionData: mockTasacionData, soloLectura: false })
       expect(wrapper.text()).toContain('Editar Tasación')
@@ -382,6 +387,10 @@ describe('ModalTasacionesPropiedad', () => {
       await wrapper.find('#propietario').setValue('Perez')
       await vi.runAllTimersAsync()
 
+      // Mismo patron que en PropiedadCarga: input-group con lupa y contenedor relative para el desplegable
+      expect(wrapper.find('.input-group .bi-search').exists()).toBe(true)
+      expect(wrapper.find('#propietario').element.closest('.position-relative')).not.toBeNull()
+
       const items = wrapper.findAll('.sugerencias-propietario li')
       expect(items.length).toBe(mockPersonaSearchResults.length)
 
@@ -523,6 +532,129 @@ describe('ModalTasacionesPropiedad', () => {
       expect(wrapper.emitted('close')).toBeFalsy()
       consoleSpy.mockRestore()
       alertSpy.mockRestore()
+    })
+  })
+
+  describe('Fotos de la tasación (sección integrada)', () => {
+    beforeEach(() => {
+      URL.createObjectURL = vi.fn((file) => `blob:${file.name}`)
+      URL.revokeObjectURL = vi.fn()
+    })
+
+    const inputsFoto = (wrapper) => wrapper.findAll('input[placeholder="Comentario..."]')
+    const botonEliminarFoto = (wrapper) =>
+      wrapper.findAll('button').filter((b) => b.text().trim() === 'Eliminar')[0]
+
+    it('muestra las fotos existentes con su comentario en edición', async () => {
+      const wrapper = mountModal({ tasacionData: mockTasacionData })
+      await flushPromises()
+
+      expect(inputsFoto(wrapper)).toHaveLength(1)
+      expect(inputsFoto(wrapper)[0].element.value).toBe('Frente')
+      expect(wrapper.find('img[alt="Foto de la tasación"]').attributes('src')).toContain('/tasaciones/tasacion_1/tasacion_1_0.jpg')
+    })
+
+    it('el carrusel navega entre fotos con siguiente/anterior (circular)', async () => {
+      const dosFotos = {
+        ...mockTasacionData,
+        fotos: [
+          { id: 10, url: '/tasaciones/tasacion_1/tasacion_1_0.jpg', notes: 'Frente', created_at: '2024-03-15' },
+          { id: 11, url: '/tasaciones/tasacion_1/tasacion_1_1.jpg', notes: 'Living', created_at: '2024-03-15' },
+        ],
+      }
+      const wrapper = mountModal({ tasacionData: dosFotos })
+      await flushPromises()
+
+      const itemsActivos = () =>
+        wrapper.findAll('.carousel-item').map((item) => item.classes().includes('active'))
+
+      // Arranca en la primera (slide activa estilo PropiedadDetalleView)
+      expect(wrapper.find('#carouselFotosTasacion').exists()).toBe(true)
+      expect(itemsActivos()).toEqual([true, false])
+      expect(inputsFoto(wrapper)[0].element.value).toBe('Frente')
+
+      await wrapper.find('button[aria-label="Foto siguiente"]').trigger('click')
+      expect(itemsActivos()).toEqual([false, true])
+      expect(inputsFoto(wrapper)[1].element.value).toBe('Living')
+
+      // Siguiente desde la última vuelve a la primera (circular)
+      await wrapper.find('button[aria-label="Foto siguiente"]').trigger('click')
+      expect(itemsActivos()).toEqual([true, false])
+
+      // Anterior desde la primera va a la última
+      await wrapper.find('button[aria-label="Foto anterior"]').trigger('click')
+      expect(itemsActivos()).toEqual([false, true])
+    })
+
+    it('clic en una foto existente abre el visor de imágenes en esa foto', async () => {
+      const wrapper = mountModal({ tasacionData: mockTasacionData })
+      await flushPromises()
+
+      await wrapper.find('img[alt="Foto de la tasación"]').trigger('click')
+      await flushPromises()
+
+      const visor = wrapper.findComponent({ name: 'ModalImagenesPropiedad' })
+      expect(visor.props('show')).toBe(true)
+      expect(visor.props('index')).toBe(0)
+      expect(visor.props('fotos')).toHaveLength(1)
+      expect(visor.props('fotos')[0].url).toContain('/tasaciones/')
+    })
+
+    it('en solo lectura no muestra el input de carga ni botones de eliminar foto', async () => {
+      const wrapper = mountModal({ tasacionData: mockTasacionData, soloLectura: true })
+      await flushPromises()
+
+      expect(wrapper.find('#fotos-tasacion').exists()).toBe(false)
+      expect(inputsFoto(wrapper)[0].attributes('disabled')).toBeDefined()
+    })
+
+    it('eliminar una foto existente la envía en el FormData al actualizar', async () => {
+      vi.spyOn(window, 'confirm').mockReturnValue(true)
+      const wrapper = mountModal({ tasacionData: mockTasacionData })
+      await flushPromises()
+
+      await botonEliminarFoto(wrapper).trigger('click')
+      expect(inputsFoto(wrapper)).toHaveLength(0)
+
+      await findButton(wrapper, 'Actualizar').trigger('click')
+      await flushPromises()
+
+      const payload = AtclApi.actualizarTasacion.mock.calls[0][1]
+      expect(payload).toBeInstanceOf(FormData)
+      expect(payload.get('fotos_eliminadas')).toBe('[10]')
+    })
+
+    it('editar el comentario de una foto existente lo envía como fotos_modificadas', async () => {
+      const wrapper = mountModal({ tasacionData: mockTasacionData })
+      await flushPromises()
+
+      await inputsFoto(wrapper)[0].setValue('Frente con cartel')
+      await findButton(wrapper, 'Actualizar').trigger('click')
+      await flushPromises()
+
+      const payload = AtclApi.actualizarTasacion.mock.calls[0][1]
+      expect(JSON.parse(payload.get('fotos_modificadas'))).toEqual([{ id: 10, notes: 'Frente con cartel' }])
+    })
+
+    it('agregar una foto nueva la envía como fotos[] con su comentario al guardar', async () => {
+      const wrapper = mountModal()
+      await flushPromises()
+
+      const file = new File(['x'], 'patio.jpg', { type: 'image/jpeg' })
+      const input = wrapper.find('#fotos-tasacion')
+      Object.defineProperty(input.element, 'files', { value: [file] })
+      await input.trigger('change')
+
+      expect(wrapper.text()).toContain('Foto nueva')
+
+      await findButton(wrapper, 'Guardar').trigger('click')
+      await flushPromises()
+
+      const payload = AtclApi.guardarNuevaTasacion.mock.calls[0][0]
+      expect(payload).toBeInstanceOf(FormData)
+      expect(payload.getAll('fotos[]')).toHaveLength(1)
+      expect(payload.getAll('fotos[]')[0].name).toBe('patio.jpg')
+      expect(payload.getAll('comentarios[]')).toEqual([''])
     })
   })
 
