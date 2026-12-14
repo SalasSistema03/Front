@@ -246,6 +246,55 @@ $fondoChat: #eef6f5
     font-size: 1.7vh !important
     height: 5.4vh !important
 
-  select.form-control
-    font-size: 2vh !important
-    height: 5.4vh !important
+/* Leyenda de estados de repactado en el encabezado de TasacionRepactadoView */
+.tasaciones-leyenda-estados
+  display: flex
+  flex-wrap: wrap
+  align-items: center
+  gap: 4px 8px
+  padding: 3px 8px
+  border: 1px solid rgba(0, 0, 0, 0.08)
+  border-radius: 8px
+  background: rgba(255, 255, 255, 0.92)
+  font-size: 0.75rem
+  line-height: 1.2
+  color: #495057
+
+.tasaciones-leyenda-estado
+  display: inline-flex
+  align-items: center
+  gap: 5px
+  padding: 2px 7px
+  border: 1px solid rgba(0, 0, 0, 0.08)
+  border-radius: 999px
+  background: #fff
+  white-space: nowrap
+
+.tasaciones-leyenda-color
+  width: 10px
+  height: 10px
+  flex: 0 0 10px
+  border-radius: 50%
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12)
+
+.tasaciones-leyenda-estado--no-renueva .tasaciones-leyenda-color
+  background-color: #fd7e14
+
+.tasaciones-leyenda-estado--renueva .tasaciones-leyenda-color
+  background-color: #198754
+
+.tasaciones-leyenda-estado--retiro .tasaciones-leyenda-color
+  background-color: #dc3545
+
+.tasaciones-leyenda-estado--pendiente .tasaciones-leyenda-color
+  background-color: #0c0c0c
+
+/* Color de texto del número de Folio en TasacionRepactadoView según estado del repactado */
+.tasaciones-folio--no-renueva
+  color: #fd7e14
+
+.tasaciones-folio--renueva
+  color: #198754
+
+.tasaciones-folio--retiro
+  color: #dc3545

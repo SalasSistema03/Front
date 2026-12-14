@@ -166,6 +166,15 @@
                 </select>
               </div>
 
+              <div class="form-group col-md-2 px-1" v-if="props.sector === 'Venta'">
+                <label class="form-label" for="autorizacion">Autorizacion</label>
+                <select id="autorizacion" v-model="formPropiedades.autorizacion" class="form-control form-control-sm">
+                  <option value="">Todos</option>
+                  <option value="SI">Si</option>
+                  <option value="NO">No</option>
+                </select>
+              </div>
+
               <div class="from-group col-md-2 px-1">
                 <label class="form-label">Importe desde</label>
                 <input type="number" class="form-control form-control-sm" v-model="formPropiedades.importe_minimo"
@@ -1301,6 +1310,7 @@ const formPropiedades = ref({
   sector: props.sector,
   cartel: '',
   llave: '',
+  autorizacion: '',
   cant_dorm: '',
   captador: '',
 })
@@ -1530,7 +1540,7 @@ const submitPropiedadesAlquiler = async () => {
   formPropiedades.value.tipo = inmueblesSeleccionados?.value ?? []
   formPropiedades.value.informacionMostrar = camposSeleccionados.value
 
-  formActual.value = formPropiedades.value
+  formActual.value = { ...formPropiedades.value }
   await nextTick()
   listadoPropiedadRef.value?.generarPdf()
 }

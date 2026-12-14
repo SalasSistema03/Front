@@ -9,6 +9,12 @@ const routesAgenda = [
         vistaId:25
      }, */
   },
+  {
+    path: '/carga_resciciones',
+    name: '/dpto/resciciones',
+    component: () => import('../views/Dpto/Resciciones/CargarRescicionesView.vue'),
+    meta: { requiresAuth: true },
+  },
 ]
 
 export default routesAgenda

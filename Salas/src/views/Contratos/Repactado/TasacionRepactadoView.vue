@@ -82,12 +82,28 @@
     </section>
 
     <section class="card shadow-sm" aria-labelledby="listado-tasaciones-heading">
-      <div class="card-header d-flex align-items-center justify-content-between card-header-tasaciones">
+      <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2 card-header-tasaciones">
         <div class="d-flex align-items-center">
           <i class="bi bi-table me-2"></i>
           <p id="listado-tasaciones-heading" class="mb-0">Listado de propiedades</p>
         </div>
-        <span class="badge text-bg-light">{{ repactados.length }} propiedades</span>
+        <div class="d-flex align-items-center gap-3 flex-wrap">
+          <div class="tasaciones-leyenda-estados" aria-label="Referencias de estado de repactado">
+            <span class="tasaciones-leyenda-estado tasaciones-leyenda-estado--no-renueva">
+              <i class="tasaciones-leyenda-color" aria-hidden="true"></i> No Renueva
+            </span>
+            <span class="tasaciones-leyenda-estado tasaciones-leyenda-estado--renueva">
+              <i class="tasaciones-leyenda-color" aria-hidden="true"></i> Renueva
+            </span>
+            <span class="tasaciones-leyenda-estado tasaciones-leyenda-estado--retiro">
+              <i class="tasaciones-leyenda-color" aria-hidden="true"></i> Retiro
+            </span>
+            <span class="tasaciones-leyenda-estado tasaciones-leyenda-estado--pendiente">
+              <i class="tasaciones-leyenda-color" aria-hidden="true"></i> Pendiente
+            </span>
+          </div>
+          <span class="badge text-bg-light">{{ repactados.length }} propiedades</span>
+        </div>
       </div>
       <div class="card-body">
         <div v-if="cargando" class="tasacion-repactado-list-empty">
@@ -112,7 +128,9 @@
             </thead>
             <tbody>
               <tr v-for="repactado in repactados" :key="repactado.id">
-                <td class="fw-semibold">{{ repactado.folio || '—' }}</td>
+                <td>
+                  <span :class="['fw-semibold', obtenerClaseFolioPorEstado(repactado.condicion)]">{{ repactado.folio || '—' }}</span>
+                </td>
                 <td>{{ repactado.estado || 'Pendiente' }}</td>
                 <td>{{ formatearFecha(repactado.vencimientoContrato || repactado.cierre) }}</td>
                 <td>
@@ -309,6 +327,16 @@ const abrirTasacion = (repactado) => {
 const cerrarModal = () => {
   mostrarModal.value = false
   repactadoSeleccionado.value = null
+}
+
+const obtenerClaseFolioPorEstado = (estado) => {
+  const normalizado = String(estado || '').trim().toLowerCase()
+  const clasesPorEstado = {
+    'no renueva': 'tasaciones-folio--no-renueva',
+    renueva: 'tasaciones-folio--renueva',
+    retiro: 'tasaciones-folio--retiro',
+  }
+  return clasesPorEstado[normalizado] || ''
 }
 
 onMounted(cargarEstados)
