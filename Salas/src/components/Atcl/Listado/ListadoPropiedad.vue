@@ -159,7 +159,7 @@
               <div class="form-group col-md-2 px-1">
                 <label class="form-label">Cartel</label>
                 <select v-model="formPropiedades.cartel" class="form-control form-control-sm">
-                  <option value="">Seleccione un cartel</option>
+                  <option value="">Todos</option>
                   <option value="SI">SI</option>
                   <option value="NO">NO</option>
                   <option value="PENDIENTE">PENDIENTE</option>
