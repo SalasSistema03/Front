@@ -1,6 +1,8 @@
 import { onBeforeUnmount, onMounted } from 'vue'
 
 const MAX_GORRITOS = 500
+const PROBABILIDAD_DISPARO = 0.50
+const COOLDOWN_MS = 450
 
 /**
  * Efecto navideño global: al hacer clic en cualquier parte de la pantalla
@@ -18,6 +20,7 @@ export const useEfectoNavidad = () => {
   let ancho = 0
   let alto = 0
   let tiempoAnterior = 0
+  let ultimoDisparo = 0
 
   /**
    * Ajusta el tamaño del canvas al viewport y a la densidad de píxeles.
@@ -165,7 +168,12 @@ export const useEfectoNavidad = () => {
    * @param {MouseEvent} event Evento de clic del usuario.
    */
   const manejarClic = (event) => {
-    const cantidad = 3 + Math.floor(Math.random() * 3)
+    const ahora = performance.now()
+    if (ahora - ultimoDisparo < COOLDOWN_MS) return
+    if (Math.random() >= PROBABILIDAD_DISPARO) return
+
+    ultimoDisparo = ahora
+    const cantidad = 1 + Math.floor(Math.random() * 3)
     for (let i = 0; i < cantidad; i++) {
       gorritos.push(crearGorrito(event.clientX, event.clientY))
     }
