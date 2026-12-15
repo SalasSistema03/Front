@@ -146,7 +146,7 @@
                   </option>
                 </select>
               </div>
-              <div class="form-group col-md-3 px-1" v-else>
+              <div class="form-group col-md-2 px-1" v-else>
                 <label class="form-label">Estado</label>
                 <select v-model="formPropiedades.estado_id" class="form-control form-control-sm">
                   <option value="">Seleccione un estado</option>
@@ -156,7 +156,7 @@
                 </select>
               </div>
 
-              <div class="form-group col-md-3 px-1">
+              <div class="form-group col-md-2 px-1">
                 <label class="form-label">Cartel</label>
                 <select v-model="formPropiedades.cartel" class="form-control form-control-sm">
                   <option value="">Seleccione un cartel</option>
