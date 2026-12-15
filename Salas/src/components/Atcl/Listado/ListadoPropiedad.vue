@@ -146,7 +146,7 @@
                   </option>
                 </select>
               </div>
-              <div class="form-group col-md-3 px-1" v-else>
+              <div class="form-group col-md-2 px-1" v-else>
                 <label class="form-label">Estado</label>
                 <select v-model="formPropiedades.estado_id" class="form-control form-control-sm">
                   <option value="">Seleccione un estado</option>
@@ -156,13 +156,22 @@
                 </select>
               </div>
 
-              <div class="form-group col-md-3 px-1">
+              <div class="form-group col-md-2 px-1">
                 <label class="form-label">Cartel</label>
                 <select v-model="formPropiedades.cartel" class="form-control form-control-sm">
                   <option value="">Seleccione un cartel</option>
                   <option value="SI">SI</option>
                   <option value="NO">NO</option>
                   <option value="PENDIENTE">PENDIENTE</option>
+                </select>
+              </div>
+
+              <div class="form-group col-md-2 px-1" v-if="props.sector === 'Venta'">
+                <label class="form-label" for="autorizacion">Autorizacion</label>
+                <select id="autorizacion" v-model="formPropiedades.autorizacion" class="form-control form-control-sm">
+                  <option value="">Todos</option>
+                  <option value="SI">Si</option>
+                  <option value="NO">No</option>
                 </select>
               </div>
 
@@ -1301,6 +1310,7 @@ const formPropiedades = ref({
   sector: props.sector,
   cartel: '',
   llave: '',
+  autorizacion: '',
   cant_dorm: '',
   captador: '',
 })
@@ -1530,7 +1540,7 @@ const submitPropiedadesAlquiler = async () => {
   formPropiedades.value.tipo = inmueblesSeleccionados?.value ?? []
   formPropiedades.value.informacionMostrar = camposSeleccionados.value
 
-  formActual.value = formPropiedades.value
+  formActual.value = { ...formPropiedades.value }
   await nextTick()
   listadoPropiedadRef.value?.generarPdf()
 }

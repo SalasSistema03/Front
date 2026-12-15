@@ -48,6 +48,7 @@ describe('TasacionRepactadoView', () => {
           tasacionAlquiler: 80000,
           fechaTasacion: '2026-06-15',
           usuarioTasacion: 'Sofía Torres',
+          usuarioTasacionUsername: 'storres',
         }],
       },
     })
@@ -72,7 +73,10 @@ describe('TasacionRepactadoView', () => {
     expect(wrapper.text()).toContain('Venta: U$S 250.000')
     expect(wrapper.text()).toContain('Alquiler: $ 80.000')
     expect(wrapper.text()).toContain('Fecha: 15/06/2026')
-    expect(wrapper.text()).toContain('Sofía Torres')
+    expect(wrapper.text()).toContain('storres')
+    expect(wrapper.text()).not.toContain('Sofía Torres')
+    const direccionTd = wrapper.findAll('tbody tr')[0].findAll('td')[4]
+    expect(direccionTd.classes()).not.toContain('text-start')
   })
 
   it('impide buscar cuando no se ingresó ningún filtro', async () => {
