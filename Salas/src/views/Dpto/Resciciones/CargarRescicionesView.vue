@@ -3,42 +3,7 @@
   <!-- Aseguramos que el contenido empiece debajo del Nav -->
 
   <div class="row mx-1">
-    <div class="col-lg-6 p-0">
-      <div class="card">
-        <div class="card-header d-flex card-header-tasaciones">
-          <i class="bi bi-cloud-upload me-2"></i>
-          <p>Cargar Resciciones</p>
-        </div>
-        <div class="card-body">
-          <div class="row g-2 align-items-end">
-            <div class="col-3 form-group">
-              <label>Mes</label>
-              <select class="form-select form-select-sm" v-model="mesSeleccionado">
-                <option v-for="(mes, index) in meses" :key="index" :value="index + 1">{{ mes }}</option>
-              </select>
-            </div>
-            <div class="col-2 form-group">
-              <label>Año</label>
-              <input type="number" class="form-control form-control-sm" v-model.number="anioSeleccionado"
-                :min="ANIO_MINIMO" :max="ANIO_MAXIMO">
-            </div>
-            <div class="col-3 form-group">
-              <label>Empresa</label>
-              <select class="form-select form-select-sm" v-model="empresaSeleccionada">
-                <option value="1">Atilio Salas SRL</option>
-                <option value="2">Dolly J. Pianesi</option>
-                <option value="3">Giusiano Maria Florencia</option>
-              </select>
-            </div>
-            <div class="col-4">
-              <button class="btn btn-primary w-100 btn-sm"
-                @click="cargarResciciones(mesSeleccionado, anioSeleccionado, empresaSeleccionada)">Cargar</button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="col-lg-6 pl-1">
+    <div class="col-12 p-0">
       <div class="card">
         <div class="card-header d-flex card-header-tasaciones">
           <i class="bi bi-funnel me-2"></i>
@@ -46,18 +11,18 @@
         </div>
         <div class="card-body">
           <div class="row g-2 align-items-end">
-            <div class="col-6 col-md-4 col-xl-2 form-group">
+            <div class="col-6 col-md-4 col-xl-1 form-group">
               <label>Folio</label>
               <input type="number" class="form-control form-control-sm" v-model.number="folioSeleccionado"
                 :min="FOLIO_MINIMO" :max="FOLIO_MAXIMO">
             </div>
-            <div class="col-6 col-md-4 col-xl-2 form-group">
+            <div class="col-6 col-md-4 col-xl-1 form-group">
               <label>Mes</label>
               <select class="form-select form-select-sm" v-model="mesSeleccionado">
                 <option v-for="(mes, index) in meses" :key="index" :value="index + 1">{{ mes }}</option>
               </select>
             </div>
-            <div class="col-6 col-md-4 col-xl-2 form-group">
+            <div class="col-6 col-md-4 col-xl-1 form-group">
               <label>Año</label>
               <input type="number" class="form-control form-control-sm" v-model.number="anioSeleccionado"
                 :min="ANIO_MINIMO" :max="ANIO_MAXIMO">
@@ -70,15 +35,16 @@
                 <option value="3">Giusiano Maria Florencia</option>
               </select>
             </div>
-            <div class="col-12 col-md-8 col-xl-2 form-group">
+            <div class="col-12 col-md-8 col-xl-5 form-group">
               <label>Domicilio</label>
               <SelectPredictivo v-model="domicilioSeleccionado" :items="domiciliosDisponibles"
                 label-key="nombre" value-key="id" placeholder="Buscar por domicilio..." />
             </div>
 
-            <div class="col-12 col-md-4 col-xl-2">
-              <button class="btn btn-primary w-100 btn-sm"
+            <div class="col-12 col-md-4 col-xl-2 d-flex gap-2">
+              <button class="btn btn-primary flex-fill btn-sm"
                 @click="filtrarResciciones(folioSeleccionado, mesSeleccionado, anioSeleccionado, empresaSeleccionada, domicilioSeleccionado)">Buscar</button>
+              <button class="btn btn-success flex-fill btn-sm" @click="abrirModalCargar">Cargar</button>
             </div>
           </div>
         </div>
@@ -169,6 +135,7 @@
 
   <ModalRescicion :show="mostrarModal" :rescicion-data="rescicionAEditar" @close="cerrarModal"
     @rescicionGuardada="recargarResciciones" />
+  <ModalCargarRescicion :show="mostrarModalCargar" @close="cerrarModalCargar" @cargar="confirmarCarga" />
   <ModalObservacionesRescicion :show="showModalObservacion" :id="rescicionObservadaId" origen="rescicion"
     @close="cerrarModalObservacion" />
 </template>
@@ -177,6 +144,7 @@
 import { ref, onMounted, watch } from 'vue'
 import NavComponent from '../../../components/NavComponent.vue'
 import ModalRescicion from '../../../components/Dpto/Resciciones/ModalRescicion.vue'
+import ModalCargarRescicion from '../../../components/Dpto/Resciciones/ModalCargarRescicion.vue'
 import ModalObservacionesRescicion from '@/components/Dpto/Resciciones/ModalObservacionesRescicion.vue'
 import SelectPredictivo from '@/components/base/SelectPredictivo.vue'
 import { useToast } from '@/composables/useToast'
@@ -187,6 +155,7 @@ const { showError, showSuccess, showWarning, handleApiError } = useToast()
 const { formatDate } = useDateFormatter()
 
 const mostrarModal = ref(false)
+const mostrarModalCargar = ref(false)
 const showModalObservacion = ref(false)
 const rescicionObservadaId = ref(null)
 const rescicionAEditar = ref(null)
@@ -341,6 +310,20 @@ const nombresEmpresas = {
   1: 'Atilio Salas SRL',
   2: 'Dolly J. Pianesi',
   3: 'Giusiano Maria Florencia',
+}
+
+const abrirModalCargar = () => {
+  mostrarModalCargar.value = true
+}
+
+const cerrarModalCargar = () => {
+  mostrarModalCargar.value = false
+}
+
+// Al confirmar el modal se carga el período elegido; el listado se refresca con Buscar.
+const confirmarCarga = async ({ mes, anio, empresa }) => {
+  mostrarModalCargar.value = false
+  await cargarResciciones(mes, anio, empresa)
 }
 
 const cargarResciciones = async (mes, anio, empresa) => {

@@ -1,6 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { flushPromises, mount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { DOMWrapper, flushPromises, mount } from '@vue/test-utils'
 import CargarRescicionesView from '@/views/Dpto/Resciciones/CargarRescicionesView.vue'
+import BaseModal from '@/components/base/BaseModal.vue'
 import { getRescicionesFiltrado, getRescicionesMes } from '@/Services/api/Contrato/Rescicion.js'
 
 const toastMocks = vi.hoisted(() => ({
@@ -63,13 +64,20 @@ describe('CargarRescicionesView', () => {
     getRescicionesMes.mockResolvedValue({ data: { data: [] } })
   })
 
-  it('muestra el layout de repactado y la tabla vacía de resciciones', async () => {
+  afterEach(() => {
+    document.body.innerHTML = ''
+  })
+
+  it('muestra el layout de una sola card de filtro y la tabla vacía de resciciones', async () => {
     const wrapper = mount(CargarRescicionesView)
     await flushPromises()
 
-    expect(wrapper.text()).toContain('Cargar Resciciones')
     expect(wrapper.text()).toContain('Filtrar Resciciones')
     expect(wrapper.text()).toContain('Listado de Resciciones')
+    expect(wrapper.find('.card-header-tasaciones').text()).toContain('Filtrar Resciciones')
+    expect(wrapper.findAll('.card-header-tasaciones')).toHaveLength(2)
+    const labels = wrapper.findAll('.card-body label').map((l) => l.text())
+    expect(labels).toEqual(['Folio', 'Mes', 'Año', 'Empresa', 'Domicilio'])
     expect(wrapper.text()).toContain('No se encontraron registros de rescisión.')
 
     const encabezados = wrapper.findAll('thead th').map((th) => th.text())
@@ -85,6 +93,10 @@ describe('CargarRescicionesView', () => {
       'Fecha de Cierre',
       'Acciones',
     ])
+
+    const botonBuscar = wrapper.findAll('button').find((b) => b.text() === 'Buscar')
+    const botonCargar = wrapper.findAll('button').find((b) => b.text() === 'Cargar')
+    expect(botonBuscar.element.closest('.row')).toBe(botonCargar.element.closest('.row'))
 
     // Una llamada del listado y otra de las sugerencias de domicilio.
     expect(getRescicionesFiltrado).toHaveBeenCalledTimes(2)
@@ -131,7 +143,51 @@ describe('CargarRescicionesView', () => {
     expect(wrapper.find('.modal-observacion').attributes('data-origen')).toBe('rescicion')
   })
 
-  it('carga las resciciones del período seleccionado', async () => {
+  it('abre el modal de carga con mes, año y empresa por defecto', async () => {
+    const wrapper = mount(CargarRescicionesView)
+    await flushPromises()
+
+    const modal = wrapper.findComponent(BaseModal)
+    expect(modal.props('show')).toBe(false)
+
+    const botonCargar = wrapper.findAll('button').find((b) => b.text() === 'Cargar')
+    await botonCargar.trigger('click')
+    await flushPromises()
+
+    expect(modal.props('show')).toBe(true)
+    expect(document.body.querySelector('.modal-title').textContent).toContain('Cargar Resciciones')
+
+    const hoy = new Date()
+    const mesEsperado = String(hoy.getMonth() + 1)
+    const anioEsperado = String(Math.min(Math.max(hoy.getFullYear(), 2026), hoy.getFullYear() + 50))
+    expect(document.body.querySelector('#modal-carga-mes').value).toBe(mesEsperado)
+    expect(document.body.querySelector('#modal-carga-anio').value).toBe(anioEsperado)
+    expect(document.body.querySelector('#modal-carga-empresa').value).toBe('1')
+  })
+
+  it('reinicia los campos del modal a los valores por defecto al reabrirlo', async () => {
+    const wrapper = mount(CargarRescicionesView)
+    await flushPromises()
+
+    const botonCargar = wrapper.findAll('button').find((b) => b.text() === 'Cargar')
+    await botonCargar.trigger('click')
+    await flushPromises()
+
+    await new DOMWrapper(document.body.querySelector('#modal-carga-mes')).setValue('1')
+    await new DOMWrapper(document.body.querySelector('#modal-carga-empresa')).setValue('3')
+    new DOMWrapper(document.body.querySelectorAll('.modal-footer button')[0]).trigger('click')
+    await flushPromises()
+    expect(wrapper.findComponent(BaseModal).props('show')).toBe(false)
+
+    await botonCargar.trigger('click')
+    await flushPromises()
+
+    const hoy = new Date()
+    expect(document.body.querySelector('#modal-carga-mes').value).toBe(String(hoy.getMonth() + 1))
+    expect(document.body.querySelector('#modal-carga-empresa').value).toBe('1')
+  })
+
+  it('carga las resciciones con los valores elegidos en el modal sin refrescar el listado', async () => {
     getRescicionesMes.mockResolvedValue({ data: { data: [filaRescicion] } })
 
     const wrapper = mount(CargarRescicionesView)
@@ -141,12 +197,19 @@ describe('CargarRescicionesView', () => {
     await botonCargar.trigger('click')
     await flushPromises()
 
-    expect(getRescicionesMes).toHaveBeenCalledWith(
-      expect.any(Number),
-      expect.any(Number),
-      '1'
-    )
+    const modal = wrapper.findComponent(BaseModal)
+    await new DOMWrapper(document.body.querySelector('#modal-carga-mes')).setValue('5')
+    await new DOMWrapper(document.body.querySelector('#modal-carga-anio')).setValue('2027')
+    await new DOMWrapper(document.body.querySelector('#modal-carga-empresa')).setValue('2')
+
+    const botonesModal = Array.from(document.body.querySelectorAll('.modal-footer button'))
+    botonesModal.find((b) => b.textContent.trim() === 'Cargar').click()
+    await flushPromises()
+
+    expect(getRescicionesMes).toHaveBeenCalledWith(5, 2027, '2')
     expect(toastMocks.showSuccess).toHaveBeenCalledWith('Rescisiones cargadas correctamente.')
+    expect(modal.props('show')).toBe(false)
+    expect(getRescicionesFiltrado).toHaveBeenCalledTimes(2)
   })
 
   it('muestra la leyenda de situaciones y colorea solo el folio según la situación', async () => {
@@ -277,7 +340,8 @@ describe('CargarRescicionesView', () => {
     const anioDistinto = anioActual + 1
 
     const selectMes = wrapper.find('select')
-    const inputAnio = wrapper.find('input[type="number"]')
+    const grupoAnio = wrapper.findAll('.form-group').find((g) => g.find('label').text() === 'Año')
+    const inputAnio = grupoAnio.find('input[type="number"]')
     await selectMes.setValue(String(mesDistinto))
     await inputAnio.setValue(String(anioDistinto))
     await flushPromises()

@@ -129,7 +129,7 @@
             <tbody>
               <tr v-for="repactado in repactados" :key="repactado.id">
                 <td>
-                  <span :class="['fw-semibold', obtenerClaseFolioPorEstado(repactado.condicion)]">{{ repactado.folio || '—' }}</span>
+                  <span :class="['fw-bold', obtenerClaseFolioPorEstado(repactado.condicion)]">{{ repactado.folio || '—' }}</span>
                 </td>
                 <td>{{ repactado.estado || 'Pendiente' }}</td>
                 <td>{{ formatearFecha(repactado.vencimientoContrato || repactado.cierre) }}</td>
