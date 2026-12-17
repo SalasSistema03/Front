@@ -26,36 +26,33 @@ describe('ModalObservacionAlquiler', () => {
     vi.clearAllMocks()
   })
 
-  it('muestra las cuatro solapas y la observación de rescisión en la solapa Resciciones sin llamar a la API si no hay idProceso', async () => {
+  it('muestra tres solapas y conserva la selección inicial de contratos nuevos', async () => {
     const wrapper = mount(ModalObservacionAlquiler, {
       props: {
         show: true,
-        sector: 'rescicion',
-        textoObservacion: 'Observación de prueba en rescisión',
+        sector: 'contrato',
       },
     })
     await flushPromises()
 
     expect(getHistorialReservaAlquiler).not.toHaveBeenCalled()
-    expect(wrapper.find('#procesoReservaTabs').exists()).toBe(true)
-    expect(wrapper.find('#reserva-tab').exists()).toBe(true)
-    expect(wrapper.find('#contratos-nuevos-tab').exists()).toBe(true)
-    expect(wrapper.find('#servicios-tecnico-tab').exists()).toBe(true)
-    expect(wrapper.find('#resciciones-tab').classes()).toContain('active')
-    expect(wrapper.find('#resciciones').text()).toContain('Observación de prueba en rescisión')
+    expect(wrapper.findAll('[role="tab"]')).toHaveLength(3)
+    expect(wrapper.find('#contratos-nuevos-tab').classes()).toContain('active')
+    expect(wrapper.find('#resciciones-tab').exists()).toBe(false)
+    expect(wrapper.find('#resciciones').exists()).toBe(false)
   })
 
-  it('muestra texto por defecto en la solapa Resciciones cuando textoObservacion está vacío', async () => {
+  it('conserva la selección inicial de servicios técnicos', async () => {
     const wrapper = mount(ModalObservacionAlquiler, {
       props: {
         show: true,
-        sector: 'rescicion',
-        textoObservacion: '',
+        sector: 'inventario',
       },
     })
     await flushPromises()
 
     expect(getHistorialReservaAlquiler).not.toHaveBeenCalled()
-    expect(wrapper.find('#resciciones').text()).toContain('Sin observaciones.')
+    expect(wrapper.findAll('[role="tab"]')).toHaveLength(3)
+    expect(wrapper.find('#servicios-tecnico-tab').classes()).toContain('active')
   })
 })

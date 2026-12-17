@@ -166,7 +166,7 @@
 
   <ModalRescicion :show="mostrarModal" :rescicion-data="rescicionAEditar" @close="cerrarModal"
     @rescicionGuardada="recargarResciciones" />
-  <ModalObservacionesRescicion :show="showModalObservacion" :id="rescicionObservadaId"
+  <ModalObservacionesRescicion :show="showModalObservacion" :id="rescicionObservadaId" origen="rescicion"
     @close="cerrarModalObservacion" />
 </template>
 

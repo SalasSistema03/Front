@@ -43,13 +43,14 @@ export const getRescicionesFiltrado = (folio, mes, anio, empresa, filtros = {}) 
 /**
  * Obtiene las observaciones de rescisión y repactado del período de una fila.
  *
- * @param {number|string} id ID de la fila de rescisión.
+ * @param {number|string} id ID de la fila seleccionada.
+ * @param {'rescicion'|'repactado'} origen Tipo de fila base.
  * @returns {Promise} Respuesta de la API con las listas `rescisiones` y `repactados`.
  */
-export const getObservacionesRescicion = (id) => {
+export const getObservacionesRescicion = (id, origen = 'rescicion') => {
   const token = localStorage.getItem('token')
   return axios.get(`${API_URL}/v1/getObservacionesRescicion`, {
-    params: { id },
+    params: { id, origen },
     headers: {
       Authorization: `Bearer ${token}`,
     },

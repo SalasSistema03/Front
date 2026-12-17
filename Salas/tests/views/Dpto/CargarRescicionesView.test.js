@@ -26,8 +26,8 @@ vi.mock('@/components/Dpto/Resciciones/ModalRescicion.vue', () => ({
 vi.mock('@/components/Dpto/Resciciones/ModalObservacionesRescicion.vue', () => ({
   default: {
     name: 'ModalObservacionesRescicion',
-    props: ['show', 'id'],
-    template: '<div class="modal-observacion" v-if="show" :data-id="id" />',
+    props: ['show', 'id', 'origen'],
+    template: '<div class="modal-observacion" v-if="show" :data-id="id" :data-origen="origen" />',
   },
 }))
 
@@ -128,6 +128,7 @@ describe('CargarRescicionesView', () => {
     await itemsDropdown[1].trigger('click')
     expect(wrapper.find('.modal-observacion').exists()).toBe(true)
     expect(wrapper.find('.modal-observacion').attributes('data-id')).toBe('15')
+    expect(wrapper.find('.modal-observacion').attributes('data-origen')).toBe('rescicion')
   })
 
   it('carga las resciciones del período seleccionado', async () => {

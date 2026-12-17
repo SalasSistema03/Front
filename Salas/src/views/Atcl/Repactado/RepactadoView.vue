@@ -83,9 +83,22 @@
 
 
   <div class="card mt-1 mx-1">
-    <div class="card-header d-flex card-header-tasaciones">
-      <i class="bi bi-table me-2"></i>
-      <p>Listado de Repactado</p>
+    <div class="card-header d-flex flex-wrap align-items-center gap-2 card-header-tasaciones">
+      <div class="d-flex align-items-center">
+        <i class="bi bi-table me-2"></i>
+        <p class="mb-0">Listado de Repactado</p>
+      </div>
+      <div class="tasaciones-leyenda-estados ms-auto" aria-label="Referencias de estado">
+        <span class="tasaciones-leyenda-estado tasaciones-leyenda-estado--repactado-cerrado">
+          <i class="tasaciones-leyenda-color" aria-hidden="true"></i> Cerrado
+        </span>
+        <span class="tasaciones-leyenda-estado tasaciones-leyenda-estado--repactado-reingresa">
+          <i class="tasaciones-leyenda-color" aria-hidden="true"></i> Reingresa
+        </span>
+        <span class="tasaciones-leyenda-estado tasaciones-leyenda-estado--repactado-retira-prop">
+          <i class="tasaciones-leyenda-color" aria-hidden="true"></i> Retira Prop
+        </span>
+      </div>
     </div>
     <div class="card-body">
       <div class="table-responsive repactado_tabla_contenedor">
@@ -107,7 +120,7 @@
           </thead>
           <tbody>
             <tr v-for="item in repactados" :key="item.id">
-              <td>{{ item.folio || '-' }}</td>
+              <td><span :class="claseFolioPorEstado(item.estado)">{{ item.folio ?? '-' }}</span></td>
               <td>{{ item.estado || '-' }}</td>
               <td>{{ item.condicion || '-' }}</td>
               <td>{{ item.situacion || '-' }}</td>
@@ -121,6 +134,10 @@
                 <button type="button" class="btn btn-outline-primary btn-sm px-2 py-1 shadow-sm me-1"
                   title="Editar repactado" aria-label="Editar repactado" @click="editarRepactado(item)">
                   <i class="bi bi-pencil-square"></i>
+                </button>
+                <button type="button" class="btn btn-outline-secondary btn-sm px-2 py-1 shadow-sm"
+                  title="Ver observaciones" aria-label="Ver observaciones" @click="verObservaciones(item)">
+                  <i class="bi bi-eye"></i>
                 </button>
               </td>
             </tr>
@@ -138,6 +155,8 @@
 
   <ModalRepactado :show="mostrarModal" :repactado-data="repactadoAEditar" :solo-lectura="modoSoloLectura"
     @close="cerrarModal" @repactadoGuardado="recargarRepactados" />
+  <ModalObservacionesRescicion :show="showModalObservacion" :id="repactadoObservadoId" origen="repactado"
+    @close="cerrarModalObservacion" />
 
 </template>
 
@@ -145,6 +164,7 @@
 import { ref, onMounted } from 'vue'
 import NavComponent from '../../../components/NavComponent.vue'
 import ModalRepactado from '../../../components/Atcl/Repactado/ModalRepactado.vue'
+import ModalObservacionesRescicion from '@/components/Dpto/Resciciones/ModalObservacionesRescicion.vue'
 import { useToast } from '@/composables/useToast'
 import { getRepactadoMes, getRepactadoFiltrado } from '@/Services/api/Contrato/Repactado.js'
 
@@ -153,6 +173,8 @@ const { showError, showSuccess, showWarning, handleApiError } = useToast()
 const mostrarModal = ref(false)
 const repactadoAEditar = ref(null)
 const modoSoloLectura = ref(false)
+const showModalObservacion = ref(false)
+const repactadoObservadoId = ref(null)
 const meses = ref(['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'])
 
 const hoy = new Date()
@@ -287,6 +309,47 @@ const cerrarModal = () => {
   mostrarModal.value = false
   repactadoAEditar.value = null
   modoSoloLectura.value = false
+}
+
+/**
+ * Abre el modal de observaciones usando el repactado seleccionado como origen.
+ *
+ * @param {Object} item Fila de repactado seleccionada.
+ */
+const verObservaciones = (item) => {
+  repactadoObservadoId.value = item?.id ?? null
+  showModalObservacion.value = true
+}
+
+/**
+ * Cierra el modal de observaciones y limpia la fila seleccionada.
+ */
+const cerrarModalObservacion = () => {
+  showModalObservacion.value = false
+  repactadoObservadoId.value = null
+}
+
+/**
+ * Devuelve la clase CSS del folio según el estado real del repactado.
+ * Normaliza el estado con trim y minúsculas; los estados no reconocidos
+ * (por ejemplo Renegociado) o vacíos quedan sin color.
+ *
+ * @param {string|null|undefined} estado Estado del repactado.
+ * @returns {string}
+ */
+const claseFolioPorEstado = (estado) => {
+  if (typeof estado !== 'string') return ''
+
+  switch (estado.trim().toLowerCase()) {
+    case 'cerrado':
+      return 'tasaciones-folio--repactado-cerrado'
+    case 'reingresa':
+      return 'tasaciones-folio--repactado-reingresa'
+    case 'retira prop':
+      return 'tasaciones-folio--repactado-retira-prop'
+    default:
+      return ''
+  }
 }
 
 const recargarRepactados = () => {

@@ -66,16 +66,25 @@ describe('ModalObservacionesRescicion', () => {
     RescicionApi.getObservacionesRescicion.mockResolvedValue(respuesta)
   })
 
-  it('consulta el endpoint con el id y muestra las pestañas Rescisión y Repactado', async () => {
+  it('consulta con origen rescisión, ordena Repactado primero y activa Rescisión', async () => {
     const wrapper = mount(ModalObservacionesRescicion, {
-      props: { show: true, id: 15 },
+      props: { show: true, id: 15, origen: 'rescicion' },
     })
     await flushPromises()
 
-    expect(RescicionApi.getObservacionesRescicion).toHaveBeenCalledWith(15)
-    expect(wrapper.find('#rescicion-tab').text()).toContain('Rescisión')
-    expect(wrapper.find('#repactado-tab').text()).toContain('Repactado')
+    expect(RescicionApi.getObservacionesRescicion).toHaveBeenCalledWith(15, 'rescicion')
+    expect(wrapper.findAll('[role="tab"]').map((tab) => tab.text().trim())).toEqual(['Repactado', 'Rescisión'])
     expect(wrapper.find('#rescicion-tab').classes()).toContain('active')
+  })
+
+  it('activa Repactado al abrir desde origen repactado', async () => {
+    const wrapper = mount(ModalObservacionesRescicion, {
+      props: { show: true, id: 21, origen: 'repactado' },
+    })
+    await flushPromises()
+
+    expect(RescicionApi.getObservacionesRescicion).toHaveBeenCalledWith(21, 'repactado')
+    expect(wrapper.find('#repactado-tab').classes()).toContain('active')
   })
 
   it('muestra la tabla de rescisión con fecha dd/mm/yyyy y guion cuando falta el dato', async () => {
@@ -88,12 +97,11 @@ describe('ModalObservacionesRescicion', () => {
     expect(encabezados).toEqual(['Fecha de Carga', 'Estado', 'Observación', 'Cargado Por'])
 
     const filas = wrapper.findAll('#rescicion tbody tr')
-    expect(filas).toHaveLength(2)
+    expect(filas).toHaveLength(1)
     expect(filas[0].text()).toContain('16/12/2026')
     expect(filas[0].text()).toContain('RESCICION')
     expect(filas[0].text()).toContain('Observación de rescisión')
     expect(filas[0].text()).toContain('jperez')
-    expect(filas[1].text()).toContain('—')
   })
 
   it('muestra la tabla de repactado al cambiar de pestaña', async () => {
@@ -125,6 +133,33 @@ describe('ModalObservacionesRescicion', () => {
     expect(wrapper.find('#rescicion').text()).toContain('Sin observaciones.')
     expect(wrapper.find('#repactado').text()).toContain('Sin observaciones.')
     expect(wrapper.findAll('table')).toHaveLength(0)
+    expect(wrapper.find('#rescicion .bi-file-earmark-x').exists()).toBe(true)
+    expect(wrapper.find('#repactado .bi-file-earmark-text').exists()).toBe(true)
+  })
+
+  it('filtra observaciones nulas y compuestas solo por espacios', async () => {
+    RescicionApi.getObservacionesRescicion.mockResolvedValue({
+      data: {
+        success: true,
+        data: {
+          rescisiones: [
+            { id: 1, observacion: null },
+            { id: 2, observacion: '   ' },
+            { id: 3, observacion: 'Observación útil' },
+          ],
+          repactados: [{ id: 4, observacion: '' }],
+        },
+      },
+    })
+
+    const wrapper = mount(ModalObservacionesRescicion, {
+      props: { show: true, id: 15, origen: 'rescicion' },
+    })
+    await flushPromises()
+
+    expect(wrapper.findAll('#rescicion tbody tr')).toHaveLength(1)
+    expect(wrapper.find('#rescicion tbody').text()).toContain('Observación útil')
+    expect(wrapper.findAll('#repactado tbody tr')).toHaveLength(0)
   })
 
   it('no llama a la API si no recibe un id', async () => {

@@ -99,7 +99,7 @@ describe('ModalObservacionesRescicion (adversarial)', () => {
     expect(wrapper.find('#rescicion').text()).toContain('<img src=x onerror=alert(1)>')
   })
 
-  it('ADVERSARIAL recarga al reabrir con otro id y conserva la pestaña Rescisión', async () => {
+  it('ADVERSARIAL recarga al reabrir y restablece la pestaña según el origen', async () => {
     RescicionApi.getObservacionesRescicion.mockResolvedValue({
       data: { success: true, data: { rescisiones: [], repactados: [] } },
     })
@@ -107,14 +107,14 @@ describe('ModalObservacionesRescicion (adversarial)', () => {
     const wrapper = montar({ show: true, id: 15 })
     await flushPromises()
 
-    await wrapper.find('#repactado-tab').trigger('click')
-    expect(wrapper.find('#repactado-tab').classes()).toContain('active')
+    await wrapper.find('#rescicion-tab').trigger('click')
+    expect(wrapper.find('#rescicion-tab').classes()).toContain('active')
 
     await wrapper.setProps({ show: false })
-    await wrapper.setProps({ show: true, id: 20 })
+    await wrapper.setProps({ show: true, id: 20, origen: 'repactado' })
     await flushPromises()
 
-    expect(RescicionApi.getObservacionesRescicion).toHaveBeenLastCalledWith(20)
-    expect(wrapper.find('#rescicion-tab').classes()).toContain('active')
+    expect(RescicionApi.getObservacionesRescicion).toHaveBeenLastCalledWith(20, 'repactado')
+    expect(wrapper.find('#repactado-tab').classes()).toContain('active')
   })
 })
