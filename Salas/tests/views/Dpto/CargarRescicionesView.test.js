@@ -1,42 +1,237 @@
-import { describe, expect, it, vi } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
 import CargarRescicionesView from '@/views/Dpto/Resciciones/CargarRescicionesView.vue'
+import { getRescicionesFiltrado, getRescicionesMes } from '@/Services/api/Contrato/Rescicion.js'
 
-// El navbar real depende del store de autenticación; para la prueba visual se reemplaza.
+const toastMocks = vi.hoisted(() => ({
+  showError: vi.fn(),
+  showSuccess: vi.fn(),
+  showWarning: vi.fn(),
+  handleApiError: vi.fn(),
+}))
+
+// El navbar real depende del store de autenticación; para la prueba se reemplaza.
 vi.mock('@/components/NavComponent.vue', () => ({
   default: { template: '<nav />' },
 }))
 
-describe('CargarRescicionesView', () => {
-  it('muestra los filtros, los totales y la tabla vacía de resciciones', () => {
-    const wrapper = mount(CargarRescicionesView)
+vi.mock('@/components/Dpto/Resciciones/ModalRescicion.vue', () => ({
+  default: {
+    name: 'ModalRescicion',
+    props: ['show', 'rescicionData'],
+    template: '<div class="modal-rescicion" v-if="show" />',
+  },
+}))
 
-    expect(wrapper.text()).toContain('Filtros de búsqueda')
-    expect(wrapper.text()).toContain('Realizados por usuario')
-    expect(wrapper.text()).toContain('Total Resciciones')
-    expect(wrapper.text()).toContain('No hay usuarios disponibles.')
+vi.mock('@/components/Dpto/Resciciones/ModalObservacionesRescicion.vue', () => ({
+  default: {
+    name: 'ModalObservacionesRescicion',
+    props: ['show', 'id'],
+    template: '<div class="modal-observacion" v-if="show" :data-id="id" />',
+  },
+}))
+
+vi.mock('@/Services/api/Contrato/Rescicion.js', () => ({
+  getRescicionesMes: vi.fn(),
+  getRescicionesFiltrado: vi.fn(),
+}))
+
+vi.mock('@/composables/useToast', () => ({
+  useToast: () => toastMocks,
+}))
+
+const filaRescicion = {
+  id: 15,
+  propiedadId: 7,
+  folio: 12345,
+  vencimientoContrato: '2026-05-10',
+  direccion: 'San Martín 123 Piso 2 Depto A',
+  cochera: 'SI',
+  situacion: 'RESCISION',
+  propietario: 'Pérez Juan',
+  fechaVerificacion: '2026-05-01',
+  verificadoId: 3,
+  verificado: 'jperez',
+  fechaCierre: '2026-05-15',
+  observacion: 'Sin novedades',
+}
+
+describe('CargarRescicionesView', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    getRescicionesFiltrado.mockResolvedValue({ data: { data: [] } })
+    getRescicionesMes.mockResolvedValue({ data: { data: [] } })
+  })
+
+  it('muestra el layout de repactado y la tabla vacía de resciciones', async () => {
+    const wrapper = mount(CargarRescicionesView)
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Cargar Resciciones')
+    expect(wrapper.text()).toContain('Filtrar Resciciones')
+    expect(wrapper.text()).toContain('Listado de Resciciones')
+    expect(wrapper.text()).toContain('No se encontraron registros de rescisión.')
 
     const encabezados = wrapper.findAll('thead th').map((th) => th.text())
     expect(encabezados).toEqual([
       'Folio',
-      'Asesor',
+      'Vencimiento Contrato',
       'Domicilio',
-      'Estado',
-      'Fecha Reserva',
-      'Dias Transcurridos',
-      'Verificado por',
-      'Fecha Inventario',
+      'Cochera',
+      'Situación',
+      'Propietario',
+      'Fecha Verificación',
+      'Verificado',
+      'Fecha de Cierre',
       'Acciones',
     ])
 
-    expect(wrapper.findAll('tbody tr')).toHaveLength(0)
-    expect(wrapper.findAll('.dpto_recuadro_estados_total .fw-bold').at(0).text()).toBe('0')
+    // Una llamada del listado y otra de las sugerencias de domicilio.
+    expect(getRescicionesFiltrado).toHaveBeenCalledTimes(2)
+    expect(wrapper.findAll('tbody tr')).toHaveLength(1)
   })
 
-  it('no muestra etiquetas propias de inventario', () => {
-    const wrapper = mount(CargarRescicionesView)
+  it('muestra las resciciones devueltas por el filtrado con las nuevas columnas', async () => {
+    getRescicionesFiltrado.mockResolvedValue({ data: { data: [filaRescicion] } })
 
-    expect(wrapper.text()).not.toContain('Total Inventarios')
-    expect(wrapper.text()).not.toContain('Inventarios')
+    const wrapper = mount(CargarRescicionesView)
+    await flushPromises()
+
+    const filas = wrapper.findAll('tbody tr')
+    expect(filas).toHaveLength(1)
+    expect(filas[0].text()).toContain('12345')
+    expect(filas[0].text()).toContain('10/05/2026')
+    expect(filas[0].text()).toContain('San Martín 123 Piso 2 Depto A')
+    expect(filas[0].text()).toContain('RESCISION')
+    expect(filas[0].text()).toContain('Pérez Juan')
+    expect(filas[0].text()).toContain('01/05/2026')
+    expect(filas[0].text()).toContain('jperez')
+    expect(filas[0].text()).toContain('15/05/2026')
+    expect(filas[0].text()).not.toContain('Sin novedades')
+  })
+
+  it('abre el modal de rescisión y el de observaciones desde el dropdown de acciones', async () => {
+    getRescicionesFiltrado.mockResolvedValue({ data: { data: [filaRescicion] } })
+
+    const wrapper = mount(CargarRescicionesView)
+    await flushPromises()
+
+    expect(wrapper.find('.modal-rescicion').exists()).toBe(false)
+    expect(wrapper.find('.modal-observacion').exists()).toBe(false)
+
+    const itemsDropdown = wrapper.findAll('.dropdown-item')
+    expect(itemsDropdown.map((b) => b.text().trim())).toEqual(['Editar', 'Ver observaciones'])
+
+    await itemsDropdown[0].trigger('click')
+    expect(wrapper.find('.modal-rescicion').exists()).toBe(true)
+
+    await itemsDropdown[1].trigger('click')
+    expect(wrapper.find('.modal-observacion').exists()).toBe(true)
+    expect(wrapper.find('.modal-observacion').attributes('data-id')).toBe('15')
+  })
+
+  it('carga las resciciones del período seleccionado', async () => {
+    getRescicionesMes.mockResolvedValue({ data: { data: [filaRescicion] } })
+
+    const wrapper = mount(CargarRescicionesView)
+    await flushPromises()
+
+    const botonCargar = wrapper.findAll('button').find((b) => b.text() === 'Cargar')
+    await botonCargar.trigger('click')
+    await flushPromises()
+
+    expect(getRescicionesMes).toHaveBeenCalledWith(
+      expect.any(Number),
+      expect.any(Number),
+      '1'
+    )
+    expect(toastMocks.showSuccess).toHaveBeenCalledWith('Rescisiones cargadas correctamente.')
+  })
+
+  it('muestra la leyenda de situaciones y colorea solo el folio según la situación', async () => {
+    getRescicionesFiltrado.mockResolvedValue({
+      data: {
+        data: [
+          { ...filaRescicion, id: 1, folio: 101, situacion: 'RESCICION' },
+          { ...filaRescicion, id: 2, folio: 102, situacion: 'Reingresa' },
+          { ...filaRescicion, id: 3, folio: 103, situacion: 'Retira Prop' },
+          { ...filaRescicion, id: 4, folio: 104, situacion: 'VTO. CONTRATO' },
+          { ...filaRescicion, id: 5, folio: 105, situacion: 'Cerrado' },
+          { ...filaRescicion, id: 6, folio: 106, situacion: 'Renegociado' },
+        ],
+      },
+    })
+
+    const wrapper = mount(CargarRescicionesView)
+    await flushPromises()
+
+    const leyenda = wrapper.find('.tasaciones-leyenda-estados')
+    expect(leyenda.exists()).toBe(true)
+    expect(leyenda.text()).toContain('Rescisión')
+    expect(leyenda.text()).toContain('Reingreso')
+    expect(leyenda.text()).toContain('Retiro')
+
+    const filas = wrapper.findAll('tbody tr')
+    expect(filas[0].find('td span').classes()).toContain('tasaciones-folio--rescision')
+    expect(filas[1].find('td span').classes()).toContain('tasaciones-folio--reingreso')
+    expect(filas[2].find('td span').classes()).toContain('tasaciones-folio--retiro-rescision')
+    expect(filas[3].find('td span').classes()).toEqual([])
+    expect(filas[4].find('td span').classes()).toEqual([])
+    expect(filas[5].find('td span').classes()).toEqual([])
+  })
+
+  it('envía el domicilio seleccionado al buscar', async () => {
+    getRescicionesFiltrado.mockResolvedValue({ data: { data: [filaRescicion] } })
+
+    const wrapper = mount(CargarRescicionesView)
+    await flushPromises()
+
+    const inputDomicilio = wrapper.find('input[placeholder="Buscar por domicilio..."]')
+    expect(inputDomicilio.exists()).toBe(true)
+
+    await inputDomicilio.trigger('focus')
+    const sugerencia = wrapper.findAll('.list-group-item').find((b) => b.text() === filaRescicion.direccion)
+    expect(sugerencia).toBeTruthy()
+    await sugerencia.trigger('mousedown')
+    await flushPromises()
+
+    const botonBuscar = wrapper.findAll('button').find((b) => b.text() === 'Buscar')
+    await botonBuscar.trigger('click')
+    await flushPromises()
+
+    expect(getRescicionesFiltrado).toHaveBeenCalledWith(
+      null,
+      expect.any(Number),
+      expect.any(Number),
+      '1',
+      { domicilio: filaRescicion.direccion }
+    )
+  })
+
+  it('muestra sugerencias solo con direcciones del período consultado', async () => {
+    const direccionOtroMes = 'Rivadavia 999'
+    let direccionRespuesta = filaRescicion.direccion
+
+    getRescicionesFiltrado.mockImplementation(() =>
+      Promise.resolve({ data: { data: [{ ...filaRescicion, direccion: direccionRespuesta }] } })
+    )
+
+    const wrapper = mount(CargarRescicionesView)
+    await flushPromises()
+
+    const selectMes = wrapper.find('select')
+    const mesActual = Number(selectMes.element.value)
+    const mesDistinto = mesActual === 1 ? 2 : 1
+
+    direccionRespuesta = direccionOtroMes
+    await selectMes.setValue(String(mesDistinto))
+    await flushPromises()
+
+    const inputDomicilio = wrapper.find('input[placeholder="Buscar por domicilio..."]')
+    await inputDomicilio.trigger('focus')
+
+    const sugerencias = wrapper.findAll('.list-group-item').map((b) => b.text())
+    expect(sugerencias).toContain(direccionOtroMes)
+    expect(sugerencias).not.toContain(filaRescicion.direccion)
   })
 })

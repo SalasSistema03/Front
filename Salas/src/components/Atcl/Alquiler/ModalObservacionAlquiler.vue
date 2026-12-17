@@ -2,7 +2,7 @@
   <baseModal :show="show" size="lg" @close="emit('close')">
     <template #title>Observación</template>
     <template #body>
-      <div class="card shadow-sm border-0">
+      <div class="card shadow-sm border-0 modal-observacion-card">
 
         <!-- NAV -->
         <div class="card-header bg-white border-bottom p-0">
@@ -36,6 +36,16 @@
                 role="tab" aria-controls="servicios-tecnico" :aria-selected="activeTab === 'inventario'">
                 <i class="bi bi-tools me-2"></i>
                 Servicios Técnico
+              </button>
+            </li>
+
+            <!-- RESCICIONES -->
+            <li class="nav-item" role="presentation">
+              <button class="nav-link fw-bold px-4 py-3" :class="{ 'active': activeTab === 'rescicion' }"
+                id="resciciones-tab" @click="activeTab = 'rescicion'" type="button"
+                role="tab" aria-controls="resciciones" :aria-selected="activeTab === 'rescicion'">
+                <i class="bi bi-file-earmark-x me-2"></i>
+                Resciciones
               </button>
             </li>
 
@@ -184,6 +194,21 @@
 
             </div>
 
+            <!-- ================================= -->
+            <!-- TAB RESCICIONES -->
+            <!-- ================================= -->
+            <div class="tab-pane fade" :class="{ 'show active': activeTab === 'rescicion' }" id="resciciones"
+              role="tabpanel" aria-labelledby="resciciones-tab">
+              <div class="p-3">
+                <p v-if="textoObservacion" class="mb-0 text-break">{{ textoObservacion }}</p>
+                <div v-else class="text-center text-muted py-5">
+                  <i class="bi bi-file-earmark-x fs-1 d-block mb-3"></i>
+                  <div class="fw-semibold">Resciciones</div>
+                  <small>Sin observaciones.</small>
+                </div>
+              </div>
+            </div>
+
           </div>
 
         </div>
@@ -224,7 +249,14 @@ const props = defineProps({
     type: String,
     default: '',
   },
-
+  soloObservacion: {
+    type: Boolean,
+    default: false,
+  },
+  textoObservacion: {
+    type: String,
+    default: '',
+  },
 })
 
 
@@ -249,8 +281,12 @@ watch(() => props.show, (newVal) => {
     activeTab.value = props.sector || 'reserva'
     if (props.observacion) {
       getHistorialSeleccionado()
+    } else {
+      historial.value = []
+      historialContratoNuevos.value = []
+      historialDptoNuevos.value = []
     }
   }
-})
+}, { immediate: true })
 const emit = defineEmits(['close', 'success'])
 </script>
