@@ -91,6 +91,9 @@
       <div class="d-flex align-items-center">
         <i class="bi bi-table me-2"></i>
         <p class="mb-0">Listado de Resciciones</p>
+        <span v-if="periodoListado" class="badge text-bg-light border ms-2 tasaciones-periodo-listado">
+          {{ meses[periodoListado.mes - 1] }} {{ periodoListado.anio }}
+        </span>
       </div>
       <div class="tasaciones-leyenda-estados ms-auto" aria-label="Referencias de situación">
         <span class="tasaciones-leyenda-estado tasaciones-leyenda-estado--rescision">
@@ -201,6 +204,8 @@ const empresaSeleccionada = ref('1')
 const folioSeleccionado = ref(null)
 const domicilioSeleccionado = ref('')
 const domiciliosDisponibles = ref([])
+// Período de la última consulta que actualizó la tabla, para mostrarlo en el encabezado.
+const periodoListado = ref(null)
 
 // Rescisiones que se muestran en el listado.
 const rescisiones = ref([])
@@ -369,6 +374,8 @@ const filtrarResciciones = async (folio, mes, anio, empresa, domicilio = '') => 
       ? await getRescicionesFiltrado(folio, mes, anio, empresa, filtros)
       : await getRescicionesFiltrado(folio, mes, anio, empresa)
     const resultados = respuesta.data?.data ?? []
+    // La consulta tuvo éxito: el período mostrado en el encabezado pasa a ser el de este pedido.
+    periodoListado.value = { mes: Number(mes), anio: Number(anio) }
 
     if (resultados.length === 0) {
       rescisiones.value = []

@@ -235,4 +235,58 @@ describe('CargarRescicionesView', () => {
     expect(sugerencias).toContain(direccionOtroMes)
     expect(sugerencias).not.toContain(filaRescicion.direccion)
   })
+
+  it('muestra en el encabezado el período cargado inicialmente', async () => {
+    const wrapper = mount(CargarRescicionesView)
+    await flushPromises()
+
+    const meses = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
+    const hoy = new Date()
+    const mesEsperado = meses[hoy.getMonth()]
+    const anioEsperado = Math.min(Math.max(hoy.getFullYear(), 2026), hoy.getFullYear() + 50)
+
+    const indicador = wrapper.find('.tasaciones-periodo-listado')
+    expect(indicador.exists()).toBe(true)
+    expect(indicador.text()).toBe(`${mesEsperado} ${anioEsperado}`)
+  })
+
+  it('no cambia el período del encabezado al cambiar selectores sin pulsar Buscar', async () => {
+    const wrapper = mount(CargarRescicionesView)
+    await flushPromises()
+
+    const textoInicial = wrapper.find('.tasaciones-periodo-listado').text()
+    const selectMes = wrapper.find('select')
+    const mesActual = Number(selectMes.element.value)
+    const mesDistinto = mesActual === 1 ? 2 : 1
+
+    await selectMes.setValue(String(mesDistinto))
+    await flushPromises()
+
+    expect(wrapper.find('.tasaciones-periodo-listado').text()).toBe(textoInicial)
+  })
+
+  it('actualiza el período del encabezado al pulsar Buscar con otro período', async () => {
+    const wrapper = mount(CargarRescicionesView)
+    await flushPromises()
+
+    const meses = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
+    const hoy = new Date()
+    const mesActual = hoy.getMonth() + 1
+    const mesDistinto = mesActual === 1 ? 2 : 1
+    const anioActual = Math.min(Math.max(hoy.getFullYear(), 2026), hoy.getFullYear() + 50)
+    const anioDistinto = anioActual + 1
+
+    const selectMes = wrapper.find('select')
+    const inputAnio = wrapper.find('input[type="number"]')
+    await selectMes.setValue(String(mesDistinto))
+    await inputAnio.setValue(String(anioDistinto))
+    await flushPromises()
+
+    const botonBuscar = wrapper.findAll('button').find((b) => b.text() === 'Buscar')
+    await botonBuscar.trigger('click')
+    await flushPromises()
+
+    const indicador = wrapper.find('.tasaciones-periodo-listado')
+    expect(indicador.text()).toBe(`${meses[mesDistinto - 1]} ${anioDistinto}`)
+  })
 })
