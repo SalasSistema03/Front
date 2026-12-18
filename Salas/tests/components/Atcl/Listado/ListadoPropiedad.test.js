@@ -22,6 +22,7 @@ vi.mock('@/components/NavComponent.vue', () => ({
 vi.mock('@/components/Atcl/Listado/ListadoPropiedadPdf.vue', () => ({
   default: {
     name: 'ListadoPropiedadPdf',
+    props: ['formData'],
     template: '<div data-testid="stub-pdf" />',
     methods: { generarPdf: vi.fn() },
   },
@@ -103,6 +104,14 @@ const selectAutorizacion = (wrapper) => {
   return wrapper.findAll('select').find((s) => s.element === selectEl) ?? null
 }
 
+// Localiza el select de Mascota por su label.
+const selectMascota = (wrapper) => {
+  const label = wrapper.findAll('label').find((l) => l.text() === 'Mascota')
+  if (!label) return null
+  const selectEl = label.element.parentElement.querySelector('select')
+  return wrapper.findAll('select').find((s) => s.element === selectEl) ?? null
+}
+
 beforeEach(() => {
   mocks.getEstadoAlquiler.mockResolvedValue({ data: [] })
   mocks.getEstadoVenta.mockResolvedValue({ data: [] })
@@ -120,6 +129,13 @@ afterEach(() => {
 
 describe('ListadoPropiedad - select Autorización', () => {
   describe('sector = Venta', () => {
+    it('no renderiza el select Mascota', async () => {
+      const wrapper = mountComponent('Venta')
+      await flushPromises()
+
+      expect(selectMascota(wrapper)).toBeNull()
+    })
+
     it('renderiza el select con opciones Todos/Si/No, values ""/"SI"/"NO" y valor por defecto Todos', async () => {
       const wrapper = mountComponent('Venta')
       await flushPromises()
@@ -161,6 +177,54 @@ describe('ListadoPropiedad - select Autorización', () => {
       await flushPromises()
 
       expect(selectAutorizacion(wrapper)).toBeNull()
+    })
+
+    it('renderiza el select Mascota con opciones Todos/Sí/No, values ""/"SI"/"NO" y valor por defecto Todos', async () => {
+      const wrapper = mountComponent('Alquiler')
+      await flushPromises()
+
+      const select = selectMascota(wrapper)
+      expect(select.exists()).toBe(true)
+
+      const options = select.findAll('option')
+      expect(options).toHaveLength(3)
+      expect(options.map((o) => o.element.value)).toEqual(['', 'SI', 'NO'])
+      expect(options.map((o) => o.text())).toEqual(['Todos', 'Sí', 'No'])
+
+      expect(wrapper.vm.formPropiedades.mascota).toBe('')
+    })
+
+    it.each(['SI', 'NO'])(
+      'al elegir %s, formPropiedades.mascota queda en ese valor y viaja en formActual al enviar',
+      async (valor) => {
+        const wrapper = mountComponent('Alquiler')
+        await flushPromises()
+
+        const select = selectMascota(wrapper)
+        expect(select.exists()).toBe(true)
+
+        await select.setValue(valor)
+        await flushPromises()
+
+        expect(wrapper.vm.formPropiedades.mascota).toBe(valor)
+
+        await wrapper.vm.submitPropiedadesAlquiler()
+        expect(wrapper.vm.formActual.mascota).toBe(valor)
+      },
+    )
+
+    it('incluye Mascota en informacionMostrar y en el PDF al seleccionar la casilla', async () => {
+      const wrapper = mountComponent('Alquiler')
+      await flushPromises()
+
+      await wrapper.find('#campo-mascota').setValue(true)
+      await flushPromises()
+
+      await wrapper.vm.submitPropiedadesAlquiler()
+      await flushPromises()
+
+      const pdf = wrapper.findComponent({ name: 'ListadoPropiedadPdf' })
+      expect(pdf.props('formData').informacionMostrar).toContain('mascota')
     })
   })
 })

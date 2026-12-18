@@ -185,13 +185,13 @@
                 <input type="number" class="form-control form-control-sm" v-model="formPropiedades.importe_maximo"
                   min="0" placeholder="Importe máximo" />
               </div>
-              <div class="from-group col-md-2 px-1">
+              <div class="from-group col-md-3 px-1">
                 <label class="form-label">Cant. Dormitorios</label>
                 <input type="number" class="form-control form-control-sm" v-model="formPropiedades.cant_dorm" min="0"
                   placeholder="Cant. Dormitorios" />
               </div>
 
-              <div class="col-md-3 mt-2">
+              <div class="col-md-2 mt-2">
                 <label class="form-label" for="orden">Ordenar por</label>
                 <select id="orden" class="form-control form-control-sm" v-model="formPropiedades.orden">
                   <option value="">Sin orden</option>
@@ -206,7 +206,7 @@
                 </select>
               </div>
 
-              <div class="col-md-3 mt-2">
+              <div class="col-md-2 mt-2">
                 <label class="form-label" for="captador">Captador</label>
                 <select id="captador" class="form-control form-control-sm" v-model="formPropiedades.captador">
                   <option value="">Todos los captadores</option>
@@ -222,6 +222,16 @@
                   <option value="s">Si</option>
                   <option value="no">No</option>
 
+                </select>
+              </div>
+
+              <!-- Filtro de mascota: solo aplica a Alquiler. Sí incluye registros con mascota SI; No incluye NO, vacío y nulo -->
+              <div class="col-md-2 mt-2" v-if="props.sector === 'Alquiler'">
+                <label class="form-label" for="mascota">Mascota</label>
+                <select id="mascota" class="form-control form-control-sm" v-model="formPropiedades.mascota">
+                  <option value="">Todos</option>
+                  <option value="SI">Sí</option>
+                  <option value="NO">No</option>
                 </select>
               </div>
 
@@ -1230,6 +1240,7 @@ if (props.sector === 'Alquiler') {
     { key: 'dormitorio', label: 'Dorm.' },
     { key: 'cochera', label: 'Cochera' },
     { key: 'inmueble', label: 'Inmueble' },
+    { key: 'mascota', label: 'Mascota' },
     { key: 'estado', label: 'Estado' },
     { key: 'precio', label: 'Precio' },
     { key: 'llave', label: 'Llave' },
@@ -1310,6 +1321,7 @@ const formPropiedades = ref({
   sector: props.sector,
   cartel: '',
   llave: '',
+  mascota: '',
   autorizacion: '',
   cant_dorm: '',
   captador: '',
