@@ -64,15 +64,16 @@
             <input type="text" class="form-control form-control-sm shadow-sm border-secondary-subtle"
               v-model="form.numero_cbu" @input="buscarBancoPorCbu" placeholder="Ingrese CBU (ej: 007...)" required />
           </div>
-          <div class="col-md-12" v-if="requiereDatosBancarios">
-            <label class="form-label small text-muted fw-bold mb-1"> BANCO</label>
-            <input type="text" class="form-control form-control-sm shadow-sm border-secondary-subtle bg-light"
-              v-model="form.banco" readonly placeholder="Se autocompleta con los primeros dígitos del CBU" disabled />
-          </div>
           <div class="col-md-6" v-if="esDeposito">
-            <label class="form-label small text-muted fw-bold mb-1"> Titular</label>
-            <input type="text" class="form-control form-control-sm shadow-sm border-secondary-subtle"
-              v-model="form.titular" placeholder="Ingrese el titular de la cuenta" required />
+            <label class="form-label small text-muted fw-bold mb-1">Tipo de cuenta</label>
+            <select class="form-select form-select-sm shadow-sm border-secondary-subtle" v-model="form.tipo_cuenta"
+              required>
+              <option value="">SELECCIONE</option>
+              <option value="CUENTA CORRIENTE">CUENTA CORRIENTE</option>
+              <option value="CAJA DE AHORRO">CAJA DE AHORRO</option>
+              <option value="CUENTA ÚNICA">CUENTA ÚNICA</option>
+              <option value="CUENTA ESPECIAL">CUENTA ESPECIAL</option>
+            </select>
           </div>
           <div class="col-md-6" v-if="esDeposito">
             <label class="form-label small text-muted fw-bold mb-1"> CUIT</label>
@@ -80,6 +81,17 @@
               v-model="form.cuit" maxlength="13" inputmode="numeric" @input="formatearCuitInput"
               placeholder="Ingrese CUIT (ej: 20-12345678-9)" required />
           </div>
+          <div class="col-md-12" v-if="requiereDatosBancarios">
+            <label class="form-label small text-muted fw-bold mb-1"> BANCO</label>
+            <input type="text" class="form-control form-control-sm shadow-sm border-secondary-subtle bg-light"
+              v-model="form.banco" readonly placeholder="Se autocompleta con los primeros dígitos del CBU" disabled />
+          </div>
+          <div class="col-md-12" v-if="esDeposito">
+            <label class="form-label small text-muted fw-bold mb-1"> Titular</label>
+            <input type="text" class="form-control form-control-sm shadow-sm border-secondary-subtle"
+              v-model="form.titular" placeholder="Ingrese el titular de la cuenta" required />
+          </div>
+          
 
         </div>
       </form>
@@ -135,6 +147,7 @@ const form = ref({
   id_banco: null,
   titular: '',
   cuit: '',
+  tipo_cuenta: '',
 })
 
 // Visibilidad de los campos bancarios según el método de facturación
@@ -186,6 +199,7 @@ onMounted(() => {
     form.value.numero_cbu = props.consorcio.numero_cbu || ''
     form.value.titular = props.consorcio.titular || ''
     form.value.cuit = props.consorcio.cuit || ''
+    form.value.tipo_cuenta = props.consorcio.tipo_cuenta || ''
     // Modo Edición: Precargamos los datos
     form.value.id = props.consorcio.id
     form.value.nombre = props.consorcio.nombre_consorcio
@@ -222,7 +236,7 @@ onMounted(() => {
     }
   } else {
     // Modo Nuevo: Limpiamos el formulario por seguridad
-    form.value = { id: null, nombre: '', calle: '', altura: '', administrador: '', facturacion: '', numero_cbu: '', banco: '', id_banco: null, titular: '', cuit: '' }
+    form.value = { id: null, nombre: '', calle: '', altura: '', administrador: '', facturacion: '', numero_cbu: '', banco: '', id_banco: null, titular: '', cuit: '', tipo_cuenta: '' }
     textoBuscadorCalle.value = ''
   }
 
@@ -278,10 +292,13 @@ const formatearCuitInput = (event) => {
 
 // --- GUARDAR CAMBIOS (POST o PUT) ---
 /**
- * Valida el formulario y envía la creación o actualización del consorcio.
+ * Valida y envía la creación o actualización del consorcio.
+ * Evita envíos simultáneos y exige seleccionar el tipo de cuenta cuando el pago es por depósito.
  * @returns {Promise<void>}
  */
 const guardarConsorcio = async () => {
+  if (guardando.value) return
+
   // 1. Validaciones básicas
   /* console.log(form.value) */
   if (!form.value.nombre || !form.value.calle || !form.value.altura || !form.value.administrador) {
@@ -293,6 +310,10 @@ const guardarConsorcio = async () => {
   const esDepositoSeleccionado = form.value.facturacion === 'DEPOSITO'
   const usaDatosBancarios = esTransferencia || esDepositoSeleccionado
 
+  if (esDepositoSeleccionado && !String(form.value.tipo_cuenta || '').trim()) {
+    alertas.error('Por favor, seleccione el tipo de cuenta para el depósito.')
+    return
+  }
   if (usaDatosBancarios && !form.value.banco) {
     alertas.error('Por favor, verifique el CBU')
     return
@@ -329,6 +350,7 @@ const guardarConsorcio = async () => {
     id_banco: usaDatosBancarios ? form.value.id_banco : null,
     titular: esDepositoSeleccionado ? form.value.titular : null,
     cuit: esDepositoSeleccionado ? form.value.cuit : null,
+    tipo_cuenta: esDepositoSeleccionado ? form.value.tipo_cuenta : null,
   }
 
   // (Parche temporal por si tu backend crear usa 'administrador' y actualizar usa 'administra')
