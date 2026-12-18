@@ -29,13 +29,13 @@
               </button>
             </li>
 
-            <!-- SERVICIOS TECNICO -->
+            <!-- INVENTARIO -->
             <li class="nav-item" role="presentation">
               <button class="nav-link fw-bold px-4 py-3" :class="{ 'active': activeTab === 'inventario' }"
                 id="servicios-tecnico-tab" @click="activeTab = 'inventario'" type="button"
                 role="tab" aria-controls="servicios-tecnico" :aria-selected="activeTab === 'inventario'">
                 <i class="bi bi-tools me-2"></i>
-                Servicios Técnico
+                Inventario
               </button>
             </li>
 
@@ -137,7 +137,7 @@
             </div>
 
             <!-- ================================= -->
-            <!-- TAB SERVICIOS TECNICO -->
+            <!-- TAB INVENTARIO -->
             <!-- ================================= -->
             <div class="tab-pane fade" :class="{ 'show active': activeTab === 'inventario' }" id="servicios-tecnico"
               role="tabpanel" aria-labelledby="servicios-tecnico-tab">
@@ -147,11 +147,11 @@
                 <i class="bi bi-file-earmark-plus fs-1 d-block mb-3"></i>
 
                 <div class="fw-semibold">
-                  Servicios Tecnicos
+                  Inventario
                 </div>
 
                 <small>
-                  Aquí se mostrará la información de los servicios tecnicos.
+                  Aquí se mostrará la información del inventario.
                 </small>
 
               </div>
