@@ -31,11 +31,31 @@
 
             <!-- INVENTARIO -->
             <li class="nav-item" role="presentation">
-              <button class="nav-link fw-bold px-4 py-3" :class="{ 'active': activeTab === 'inventario' }"
+              <button class="nav-link fw-bold px-3 py-3" :class="{ 'active': activeTab === 'inventario' }"
                 id="servicios-tecnico-tab" @click="activeTab = 'inventario'" type="button"
                 role="tab" aria-controls="servicios-tecnico" :aria-selected="activeTab === 'inventario'">
                 <i class="bi bi-tools me-2"></i>
                 Inventario
+              </button>
+            </li>
+
+            <!-- REPACTADO -->
+            <li class="nav-item" role="presentation">
+              <button class="nav-link fw-bold px-3 py-3" :class="{ 'active': activeTab === 'repactado' }"
+                id="repactado-proceso-tab" @click="activeTab = 'repactado'" type="button"
+                role="tab" aria-controls="repactado-proceso" :aria-selected="activeTab === 'repactado'">
+                <i class="bi bi-file-earmark-text me-2"></i>
+                Repactado
+              </button>
+            </li>
+
+            <!-- RESCISIÓN -->
+            <li class="nav-item" role="presentation">
+              <button class="nav-link fw-bold px-3 py-3" :class="{ 'active': activeTab === 'rescicion' }"
+                id="rescicion-proceso-tab" @click="activeTab = 'rescicion'" type="button"
+                role="tab" aria-controls="rescicion-proceso" :aria-selected="activeTab === 'rescicion'">
+                <i class="bi bi-file-earmark-x me-2"></i>
+                Rescisión
               </button>
             </li>
 
@@ -184,6 +204,76 @@
 
             </div>
 
+            <!-- ================================= -->
+            <!-- TAB REPACTADO -->
+            <!-- ================================= -->
+            <div class="tab-pane fade" :class="{ 'show active': activeTab === 'repactado' }" id="repactado-proceso"
+              role="tabpanel" aria-labelledby="repactado-proceso-tab">
+
+              <div v-if="repactadosFiltrados.length === 0" class="text-center text-muted py-5">
+                <i class="bi bi-file-earmark-text fs-1 d-block mb-3"></i>
+                <div class="fw-semibold">Repactado</div>
+                <small>Sin observaciones.</small>
+              </div>
+
+              <div v-else class="proceso_reserva_tabla_contenedor_obserbaciones">
+                <table class="table table-striped table-hover proceso_reserva_table">
+                  <thead class="text-center">
+                    <tr>
+                      <th>Fecha de Carga</th>
+                      <th>Estado</th>
+                      <th>Observación</th>
+                      <th>Cargado Por</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="item in repactadosFiltrados" :key="item.id">
+                      <td>{{ formatDate(item.fechaCarga) || '—' }}</td>
+                      <td>{{ item.estado || '—' }}</td>
+                      <td class="w-50">{{ item.observacion || '—' }}</td>
+                      <td>{{ item.cargadoPor || '—' }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+            </div>
+
+            <!-- ================================= -->
+            <!-- TAB RESCISIÓN -->
+            <!-- ================================= -->
+            <div class="tab-pane fade" :class="{ 'show active': activeTab === 'rescicion' }" id="rescicion-proceso"
+              role="tabpanel" aria-labelledby="rescicion-proceso-tab">
+
+              <div v-if="rescisionesFiltradas.length === 0" class="text-center text-muted py-5">
+                <i class="bi bi-file-earmark-x fs-1 d-block mb-3"></i>
+                <div class="fw-semibold">Rescisión</div>
+                <small>Sin observaciones.</small>
+              </div>
+
+              <div v-else class="proceso_reserva_tabla_contenedor_obserbaciones">
+                <table class="table table-striped table-hover proceso_reserva_table">
+                  <thead class="text-center">
+                    <tr>
+                      <th>Fecha de Carga</th>
+                      <th>Estado</th>
+                      <th>Observación</th>
+                      <th>Cargado Por</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="item in rescisionesFiltradas" :key="item.id">
+                      <td>{{ formatDate(item.fechaCarga) || '—' }}</td>
+                      <td>{{ item.estado || '—' }}</td>
+                      <td class="w-50">{{ item.observacion || '—' }}</td>
+                      <td>{{ item.cargadoPor || '—' }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+            </div>
+
           </div>
 
         </div>
@@ -200,16 +290,30 @@
 </template>
 
 <script setup>
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import BaseModal from '@/components/base/BaseModal.vue'
+import { useDateFormatter } from '@/composables/useDateFormatter'
 import { useToast } from '@/composables/useToast'
 import { getHistorialReservaAlquiler } from '@/Services/api/Atcl/Alquiler/Alquiler'
 
+const { formatDate } = useDateFormatter()
 const { showError } = useToast()
 const historial = ref([])
 const historialContratoNuevos = ref([])
 const historialDptoNuevos = ref([])
+const historialRepactados = ref([])
+const historialResciciones = ref([])
 const activeTab = ref('reserva')
+// Identificador de la última solicitud para descartar respuestas viejas al reabrir el modal.
+let solicitudActual = 0
+
+/**
+ * Conserva solo las filas que contienen una observación con texto no vacío.
+ */
+const tieneObservacion = (item) => typeof item?.observacion === 'string'
+  && item.observacion.trim() !== ''
+const repactadosFiltrados = computed(() => historialRepactados.value.filter(tieneObservacion))
+const rescisionesFiltradas = computed(() => historialResciciones.value.filter(tieneObservacion))
 
 const props = defineProps({
   show: {
@@ -231,17 +335,37 @@ const props = defineProps({
 })
 
 
+/**
+ * Vacía todas las listas de observaciones del modal.
+ */
+const limpiarHistorial = () => {
+  historial.value = []
+  historialContratoNuevos.value = []
+  historialDptoNuevos.value = []
+  historialRepactados.value = []
+  historialResciciones.value = []
+}
+
+/**
+ * Obtiene el historial del proceso seleccionado y llena todas las pestañas.
+ * Descarta la respuesta si mientras tanto se abrió otra solicitud, para no
+ * pisar los datos con una respuesta vieja.
+ */
 const getHistorialSeleccionado = async () => {
+
+  const idSolicitud = ++solicitudActual
 
   try {
     const response = await getHistorialReservaAlquiler(props.observacion)
-    historial.value = response.data.resultado
-    historialContratoNuevos.value = response.data.historialContratoNuevos
-    historialDptoNuevos.value = response.data.historialDptoNuevos
-    //console.log('aaaaaaa', response.data)
-    //showSuccess('Historial obtenido correctamente')
-
+    if (idSolicitud !== solicitudActual) return
+    historial.value = response.data.resultado ?? []
+    historialContratoNuevos.value = response.data.historialContratoNuevos ?? []
+    historialDptoNuevos.value = response.data.historialDptoNuevos ?? []
+    historialRepactados.value = response.data.historialRepactados ?? []
+    historialResciciones.value = response.data.historialResciciones ?? []
   } catch (error) {
+    if (idSolicitud !== solicitudActual) return
+    limpiarHistorial()
     showError('Error al obtener el historial')
     console.error('Error al obtener el historial', error)
   }
@@ -249,16 +373,18 @@ const getHistorialSeleccionado = async () => {
 
 watch(() => props.show, (newVal) => {
   if (newVal) {
-    activeTab.value = ['contrato', 'inventario'].includes(props.sector)
+    activeTab.value = ['contrato', 'inventario', 'repactado', 'rescicion'].includes(props.sector)
       ? props.sector
       : 'reserva'
     if (props.observacion) {
       getHistorialSeleccionado()
     } else {
-      historial.value = []
-      historialContratoNuevos.value = []
-      historialDptoNuevos.value = []
+      solicitudActual++
+      limpiarHistorial()
     }
+  } else {
+    solicitudActual++
+    limpiarHistorial()
   }
 }, { immediate: true })
 const emit = defineEmits(['close', 'success'])
