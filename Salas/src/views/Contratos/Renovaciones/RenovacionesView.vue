@@ -69,11 +69,11 @@
         <table id="tablaRenovaciones" class="table table-striped table-hover proceso_reserva_table text-center align-middle">
           <thead>
             <tr>
-              <th>FOLIO</th>
-              <th>DOMICILIO</th>
-              <th>ESTADO</th>
-              <th>CIERRE REPACTADO</th>
-              <th>GESTOR REPACTADO</th>
+              <th>Folio</th>
+              <th>Domicilio</th>
+              <th>Estado</th>
+              <th>Cierre Repactado</th>
+              <th>Gestor</th>
               <th>PEDIDO DE DOCUMENTACIÓN</th>
               <th>DOCUMENTACIÓN COMPLETA</th>
               <th>PRE APROBACIÓN</th>

@@ -201,7 +201,10 @@ const cargarDatos = (datos) => {
   form.fechaPreAprobacion = normalizarFechaInput(datos?.fechaPreAprobacion)
   form.fechaConfeccionContrato = normalizarFechaInput(datos?.fechaConfeccionContrato)
   form.estadoCarpeta = datos?.estadoCarpeta ?? ''
-  form.observaciones = datos?.observaciones ?? ''
+  // Cada guardado registra una versión nueva de la renovación; las
+  // observaciones anteriores quedan en el historial y el campo arranca vacío
+  // para cargar una observación nueva.
+  form.observaciones = ''
 }
 
 /**
