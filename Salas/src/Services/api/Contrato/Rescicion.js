@@ -41,11 +41,11 @@ export const getRescicionesFiltrado = (folio, mes, anio, empresa, filtros = {}) 
 }
 
 /**
- * Obtiene las observaciones de rescisión y repactado del período de una fila.
+ * Obtiene las observaciones del ciclo asociado a una fila de rescisión, repactado o renovación.
  *
- * @param {number|string} id ID de la fila seleccionada.
- * @param {'rescicion'|'repactado'} origen Tipo de fila base.
- * @returns {Promise} Respuesta de la API con las listas `rescisiones` y `repactados`.
+ * @param {number|string} id ID de la fila seleccionada (para `renovacion`, id del repactado).
+ * @param {'rescicion'|'repactado'|'renovacion'} origen Tipo de fila base.
+ * @returns {Promise} Respuesta de la API con las listas `rescisiones`, `repactados` y `renovaciones`.
  */
 export const getObservacionesRescicion = (id, origen = 'rescicion') => {
   const token = localStorage.getItem('token')

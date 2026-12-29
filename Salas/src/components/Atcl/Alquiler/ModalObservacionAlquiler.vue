@@ -59,6 +59,16 @@
               </button>
             </li>
 
+            <!-- RENOVACIONES -->
+            <li class="nav-item" role="presentation">
+              <button class="nav-link fw-bold px-3 py-3" :class="{ 'active': activeTab === 'renovacion' }"
+                id="renovacion-proceso-tab" @click="activeTab = 'renovacion'" type="button"
+                role="tab" aria-controls="renovacion-proceso" :aria-selected="activeTab === 'renovacion'">
+                <i class="bi bi-arrow-repeat me-2"></i>
+                Renovaciones
+              </button>
+            </li>
+
           </ul>
         </div>
 
@@ -274,6 +284,41 @@
 
             </div>
 
+            <!-- ================================= -->
+            <!-- TAB RENOVACIONES -->
+            <!-- ================================= -->
+            <div class="tab-pane fade" :class="{ 'show active': activeTab === 'renovacion' }" id="renovacion-proceso"
+              role="tabpanel" aria-labelledby="renovacion-proceso-tab">
+
+              <div v-if="renovacionesFiltradas.length === 0" class="text-center text-muted py-5">
+                <i class="bi bi-arrow-repeat fs-1 d-block mb-3"></i>
+                <div class="fw-semibold">Renovaciones</div>
+                <small>Sin observaciones.</small>
+              </div>
+
+              <div v-else class="proceso_reserva_tabla_contenedor_obserbaciones">
+                <table class="table table-striped table-hover proceso_reserva_table">
+                  <thead class="text-center">
+                    <tr>
+                      <th>Fecha de Carga</th>
+                      <th>Estado</th>
+                      <th>Observación</th>
+                      <th>Cargado Por</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="item in renovacionesFiltradas" :key="item.id">
+                      <td>{{ formatDate(fechaFila(item)) || '—' }}</td>
+                      <td>{{ estadoRenovacion(item) || '—' }}</td>
+                      <td class="w-50">{{ observacionFila(item) || '—' }}</td>
+                      <td>{{ usuarioFila(item) || '—' }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+            </div>
+
           </div>
 
         </div>
@@ -303,17 +348,54 @@ const historialContratoNuevos = ref([])
 const historialDptoNuevos = ref([])
 const historialRepactados = ref([])
 const historialResciciones = ref([])
+const historialRenovaciones = ref([])
 const activeTab = ref('reserva')
 // Identificador de la última solicitud para descartar respuestas viejas al reabrir el modal.
 let solicitudActual = 0
 
 /**
+ * Obtiene el texto de observación de una fila, aceptando `observacion` u `observaciones`.
+ *
+ * @param {object} item Fila de observación.
+ * @returns {string}
+ */
+const observacionFila = (item) => {
+  if (typeof item?.observacion === 'string') return item.observacion
+  if (typeof item?.observaciones === 'string') return item.observaciones
+  return ''
+}
+
+/**
  * Conserva solo las filas que contienen una observación con texto no vacío.
  */
-const tieneObservacion = (item) => typeof item?.observacion === 'string'
-  && item.observacion.trim() !== ''
+const tieneObservacion = (item) => observacionFila(item).trim() !== ''
 const repactadosFiltrados = computed(() => historialRepactados.value.filter(tieneObservacion))
 const rescisionesFiltradas = computed(() => historialResciciones.value.filter(tieneObservacion))
+const renovacionesFiltradas = computed(() => historialRenovaciones.value.filter(tieneObservacion))
+
+/**
+ * Fecha de carga de la fila, aceptando el formato camelCase o snake_case.
+ *
+ * @param {object} item Fila de observación.
+ * @returns {string|null}
+ */
+const fechaFila = (item) => item?.fechaCarga ?? item?.fecha_carga ?? null
+
+/**
+ * Estado de la carpeta de una renovación, aceptando `estado` o `estadoCarpeta`.
+ *
+ * @param {object} item Fila de renovación.
+ * @returns {string|null}
+ */
+const estadoRenovacion = (item) => item?.estado ?? item?.estadoCarpeta ?? null
+
+/**
+ * Usuario que cargó la observación, aceptando el formato camelCase o aliases.
+ *
+ * @param {object} item Fila de observación.
+ * @returns {string|null}
+ */
+const usuarioFila = (item) => item?.cargadoPor ?? item?.cargado_por ?? item?.usuario ?? null
 
 const props = defineProps({
   show: {
@@ -344,6 +426,7 @@ const limpiarHistorial = () => {
   historialDptoNuevos.value = []
   historialRepactados.value = []
   historialResciciones.value = []
+  historialRenovaciones.value = []
 }
 
 /**
@@ -363,6 +446,7 @@ const getHistorialSeleccionado = async () => {
     historialDptoNuevos.value = response.data.historialDptoNuevos ?? []
     historialRepactados.value = response.data.historialRepactados ?? []
     historialResciciones.value = response.data.historialResciciones ?? []
+    historialRenovaciones.value = response.data.historialRenovaciones ?? []
   } catch (error) {
     if (idSolicitud !== solicitudActual) return
     limpiarHistorial()
@@ -373,7 +457,7 @@ const getHistorialSeleccionado = async () => {
 
 watch(() => props.show, (newVal) => {
   if (newVal) {
-    activeTab.value = ['contrato', 'inventario', 'repactado', 'rescicion'].includes(props.sector)
+    activeTab.value = ['contrato', 'inventario', 'repactado', 'rescicion', 'renovacion'].includes(props.sector)
       ? props.sector
       : 'reserva'
     if (props.observacion) {

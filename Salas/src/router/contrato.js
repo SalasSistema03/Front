@@ -7,6 +7,15 @@ const routesContratos = [
       requiresAuth: true,
     },
   },
+  {
+    path: '/contratos_renovaciones',
+    name: 'contratos_renovaciones',
+    component: () => import('../views/Contratos/Renovaciones/RenovacionesView.vue'),
+    meta: {
+      requiresAuth: true,
+      vistaId: 61,
+    },
+  },
 ]
 
 export default routesContratos

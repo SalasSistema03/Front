@@ -46,6 +46,14 @@
                 Rescisión
               </button>
             </li>
+            <li class="nav-item" role="presentation">
+              <button class="nav-link fw-bold px-3 py-3" :class="{ active: activeTab === 'renovacion' }"
+                id="renovacion-tab" type="button" role="tab" aria-controls="renovacion"
+                :aria-selected="activeTab === 'renovacion'" @click="activeTab = 'renovacion'">
+                <i class="bi bi-arrow-repeat me-2"></i>
+                Renovaciones
+              </button>
+            </li>
           </ul>
         </div>
 
@@ -195,6 +203,35 @@
                 </table>
               </div>
             </div>
+
+            <div class="tab-pane fade" :class="{ 'show active': activeTab === 'renovacion' }" id="renovacion"
+              role="tabpanel" aria-labelledby="renovacion-tab">
+              <div v-if="renovacionesFiltradas.length === 0" class="text-center text-muted py-5">
+                <i class="bi bi-arrow-repeat fs-1 d-block mb-3"></i>
+                <div class="fw-semibold">Renovaciones</div>
+                <small>Sin observaciones.</small>
+              </div>
+              <div v-else class="proceso_reserva_tabla_contenedor_obserbaciones">
+                <table class="table table-striped table-hover proceso_reserva_table">
+                  <thead class="text-center">
+                    <tr>
+                      <th>Fecha de Carga</th>
+                      <th>Estado</th>
+                      <th>Observación</th>
+                      <th>Cargado Por</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="item in renovacionesFiltradas" :key="item.id">
+                      <td>{{ formatDate(fechaFila(item)) || '—' }}</td>
+                      <td>{{ estadoRenovacion(item) || '—' }}</td>
+                      <td class="w-50">{{ observacionFila(item) || '—' }}</td>
+                      <td>{{ usuarioFila(item) || '—' }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -225,7 +262,7 @@ const props = defineProps({
   origen: {
     type: String,
     default: 'rescicion',
-    validator: (valor) => ['rescicion', 'repactado'].includes(valor),
+    validator: (valor) => ['rescicion', 'repactado', 'renovacion'].includes(valor),
   },
 })
 
@@ -242,17 +279,54 @@ const contratos = ref([])
 const inventarios = ref([])
 const rescisiones = ref([])
 const repactados = ref([])
+const renovaciones = ref([])
+
+/**
+ * Obtiene el texto de observación de una fila, aceptando `observacion` u `observaciones`.
+ *
+ * @param {object} item Fila de observación.
+ * @returns {string}
+ */
+const observacionFila = (item) => {
+  if (typeof item?.observacion === 'string') return item.observacion
+  if (typeof item?.observaciones === 'string') return item.observaciones
+  return ''
+}
 
 /**
  * Conserva solo las filas útiles que tienen observaciones sin texto vacío.
  */
-const tieneObservacion = (item) => typeof item?.observacion === 'string'
-  && item.observacion.trim() !== ''
+const tieneObservacion = (item) => observacionFila(item).trim() !== ''
 const reservasFiltradas = computed(() => reservas.value.filter(tieneObservacion))
 const contratosFiltrados = computed(() => contratos.value.filter(tieneObservacion))
 const inventariosFiltrados = computed(() => inventarios.value.filter(tieneObservacion))
 const rescisionesFiltradas = computed(() => rescisiones.value.filter(tieneObservacion))
 const repactadosFiltrados = computed(() => repactados.value.filter(tieneObservacion))
+const renovacionesFiltradas = computed(() => renovaciones.value.filter(tieneObservacion))
+
+/**
+ * Fecha de carga de la fila, aceptando el formato camelCase o snake_case.
+ *
+ * @param {object} item Fila de observación.
+ * @returns {string|null}
+ */
+const fechaFila = (item) => item?.fechaCarga ?? item?.fecha_carga ?? null
+
+/**
+ * Estado de la carpeta de una renovación, aceptando `estado` o `estadoCarpeta`.
+ *
+ * @param {object} item Fila de renovación.
+ * @returns {string|null}
+ */
+const estadoRenovacion = (item) => item?.estado ?? item?.estadoCarpeta ?? null
+
+/**
+ * Usuario que cargó la observación, aceptando el formato camelCase o aliases.
+ *
+ * @param {object} item Fila de observación.
+ * @returns {string|null}
+ */
+const usuarioFila = (item) => item?.cargadoPor ?? item?.cargado_por ?? item?.usuario ?? null
 
 /**
  * Vacía todas las listas de observaciones del modal.
@@ -263,6 +337,7 @@ const limpiarObservaciones = () => {
   inventarios.value = []
   rescisiones.value = []
   repactados.value = []
+  renovaciones.value = []
 }
 
 /**
@@ -286,6 +361,7 @@ const cargarObservaciones = async () => {
     inventarios.value = data?.data?.inventarios ?? []
     rescisiones.value = data?.data?.rescisiones ?? []
     repactados.value = data?.data?.repactados ?? []
+    renovaciones.value = data?.data?.renovaciones ?? []
   } catch (error) {
     if (idSolicitud !== solicitudActual) return
     limpiarObservaciones()
@@ -299,7 +375,13 @@ watch(
   () => props.show,
   (isShown) => {
     if (isShown) {
-      activeTab.value = props.origen === 'repactado' ? 'repactado' : 'rescicion'
+      if (props.origen === 'repactado') {
+        activeTab.value = 'repactado'
+      } else if (props.origen === 'renovacion') {
+        activeTab.value = 'renovacion'
+      } else {
+        activeTab.value = 'rescicion'
+      }
       cargarObservaciones()
     } else {
       solicitudActual++
