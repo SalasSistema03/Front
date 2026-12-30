@@ -31,7 +31,7 @@ vi.mock('@/components/base/BaseModal.vue', () => ({
 vi.mock('@/components/Atcl/Repactado/ConversacionRepactado.vue', () => ({
   default: {
     name: 'ConversacionRepactado',
-    props: ['repactadoId', 'activa', 'soloLectura'],
+    props: ['repactadoId', 'activa'],
     template: '<div class="conversacion-stub" />',
   },
 }))
@@ -138,14 +138,34 @@ describe('ModalRepactado', () => {
     expect(payload.observaciones_estado).toBeNull()
   })
 
-  it('en modo solo lectura muestra la observación anterior y el campo está deshabilitado', async () => {
-    await montar(baseRepactado(), { soloLectura: true })
+  it('muestra el título Editar Repactado cuando hay repactadoData', async () => {
+    await montar(baseRepactado())
 
-    const textarea = wrapper.find('#rep-observaciones')
-    expect(wrapper.vm.form.observaciones).toBe('Observación anterior')
-    expect(textarea.element.value).toBe('Observación anterior')
-    expect(textarea.element.disabled).toBe(true)
-    expect(btnActualizar(wrapper)).toBeUndefined()
+    expect(wrapper.text()).toContain('Editar Repactado')
+    expect(wrapper.text()).not.toContain('Nuevo Repactado')
+  })
+
+  it('muestra el título Nuevo Repactado cuando no hay repactadoData', async () => {
+    await montar(null)
+
+    expect(wrapper.text()).toContain('Nuevo Repactado')
+    expect(wrapper.text()).not.toContain('Editar Repactado')
+  })
+
+  it('en edición mantiene habilitados los campos editables y visible el botón Actualizar', async () => {
+    await montar(baseRepactado())
+
+    expect(wrapper.find('#rep-observaciones').element.disabled).toBe(false)
+    expect(wrapper.find('#rep-estado').element.disabled).toBe(false)
+    expect(wrapper.find('#rep-nuevo').element.disabled).toBe(false)
+    expect(btnActualizar(wrapper)).toBeDefined()
+  })
+
+  it('el footer no muestra botón Cerrar', async () => {
+    await montar(baseRepactado())
+
+    const botonCerrar = wrapper.findAll('button').find((b) => b.text().trim() === 'Cerrar')
+    expect(botonCerrar).toBeUndefined()
   })
 
   it('al cambiar repactadoData recarga el formulario y la observación escrita vuelve a estar vacía', async () => {

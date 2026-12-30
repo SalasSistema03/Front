@@ -1,9 +1,8 @@
 <template>
   <BaseModal :show="show" size="xl" @close="emit('close')">
     <template #title>
-      <i
-        :class="soloLectura ? 'bi bi-eye me-2' : repactadoData ? 'bi bi-pencil-square me-2' : 'bi bi-cloud-upload me-2'"></i>
-      {{ soloLectura ? 'Ver Repactado' : repactadoData ? 'Editar Repactado' : 'Nuevo Repactado' }}
+      <i :class="repactadoData ? 'bi bi-pencil-square me-2' : 'bi bi-cloud-upload me-2'"></i>
+      {{ repactadoData ? 'Editar Repactado' : 'Nuevo Repactado' }}
     </template>
 
     <template #body>
@@ -34,7 +33,7 @@
 
         <div class="col-md-2 form-group">
           <label for="rep-estado">Estado</label>
-          <select id="rep-estado" class="form-control form-control-sm" v-model="form.estadoId" :disabled="soloLectura">
+          <select id="rep-estado" class="form-control form-control-sm" v-model="form.estadoId">
             <option value="">Seleccione</option>
             <option v-for="opc in estados" :key="opc.id" :value="opc.id">{{ opc.estado }}</option>
           </select>
@@ -46,12 +45,11 @@
         <div class="col-md-3 form-group">
           <label for="rep-plazo">Plazo y Actualización</label>
           <input id="rep-plazo" type="text" class="form-control form-control-sm" v-model="form.plazoActualizacion"
-            :disabled="soloLectura" autocomplete="off" />
+            autocomplete="off" />
         </div>
         <div class="col-md-3 form-group">
           <label for="rep-condicion">Condición</label>
-          <select id="rep-condicion" class="form-control form-control-sm" v-model="form.condicion"
-            :disabled="soloLectura">
+          <select id="rep-condicion" class="form-control form-control-sm" v-model="form.condicion">
             <option value="">Seleccione</option>
             <option v-for="opc in opcionesCondicion" :key="opc" :value="opc">{{ opc }}</option>
           </select>
@@ -68,8 +66,7 @@
         </div>
         <div class="col-md-3 form-group">
           <label for="rep-situacion">Situación</label>
-          <select id="rep-situacion" class="form-control form-control-sm" v-model="form.situacion"
-            :disabled="soloLectura">
+          <select id="rep-situacion" class="form-control form-control-sm" v-model="form.situacion">
             <option value="">Seleccione</option>
             <option v-for="opc in opcionesSituacion" :key="opc" :value="opc">{{ opc }}</option>
           </select>
@@ -77,7 +74,7 @@
         <div class="col-md-12 form-group">
           <label for="rep-observaciones">Observaciones</label>
           <textarea id="rep-observaciones" class="form-control form-control-sm" v-model="form.observaciones"
-            :disabled="soloLectura" autocomplete="off"></textarea>
+            autocomplete="off"></textarea>
         </div>
 
         <div class="contrato-seccion-header pt-3">
@@ -96,16 +93,14 @@
 
         <div class="col-md-2 form-group">
           <label for="rep-cuentaCorriente">Cuenta Corriente</label>
-          <select id="rep-cuentaCorriente" class="form-control form-control-sm" v-model="form.cuentaCorriente"
-            :disabled="soloLectura">
+          <select id="rep-cuentaCorriente" class="form-control form-control-sm" v-model="form.cuentaCorriente">
             <option value="">Seleccione</option>
             <option v-for="opc in opcionesCuentaCorriente" :key="opc" :value="opc">{{ opc }}</option>
           </select>
         </div>
         <div class="col-md-4 form-group">
           <label>Comentario</label>
-          <textarea class="form-control form-control-sm" v-model="form.comentario" :disabled="soloLectura"
-            rows="1"></textarea>
+          <textarea class="form-control form-control-sm" v-model="form.comentario" rows="1"></textarea>
         </div>
 
         <div class="contrato-seccion-header pt-3">
@@ -124,8 +119,7 @@
         </div>
         <div class="col-md-4 form-group">
           <label>Comentario</label>
-          <textarea class="form-control form-control-sm" v-model="form.comentarioProp" :disabled="soloLectura"
-            rows="1"></textarea>
+          <textarea class="form-control form-control-sm" v-model="form.comentarioProp" rows="1"></textarea>
         </div>
 
         <div class="contrato-seccion-header pt-3">
@@ -194,23 +188,19 @@
         <div class="col-md-2 form-group">
           <label for="rep-nuevo">Nuevo</label>
           <input id="rep-nuevo" type="text" class="form-control form-control-sm" v-model="form.nuevo"
-            :disabled="soloLectura" autocomplete="off" />
+            autocomplete="off" />
         </div>
       </div>
 
       <div v-show="tabActiva === 'conversacion'" class="tasaciones-body-scroll">
-        <ConversacionRepactado :repactado-id="repactadoData?.id ?? null" :activa="tabActiva === 'conversacion'"
-          :solo-lectura="soloLectura" />
+        <ConversacionRepactado :repactado-id="repactadoData?.id ?? null" :activa="tabActiva === 'conversacion'" />
       </div>
     </template>
 
     <template #footer>
-      <button v-if="!soloLectura" class="btn btn-primary btn-sm" @click="guardarRepactado" :disabled="guardando">
+      <button class="btn btn-primary btn-sm" @click="guardarRepactado" :disabled="guardando">
         <i :class="repactadoData ? 'bi bi-check-circle me-1' : 'bi bi-save me-1'"></i>
         {{ guardando ? 'Guardando...' : (repactadoData ? 'Actualizar' : 'Guardar') }}
-      </button>
-      <button v-else type="button" class="btn btn-secondary btn-sm" @click="emit('close')">
-        Cerrar
       </button>
     </template>
   </BaseModal>
@@ -232,10 +222,6 @@ const props = defineProps({
   repactadoData: {
     type: Object,
     default: null,
-  },
-  soloLectura: {
-    type: Boolean,
-    default: false,
   },
 })
 
@@ -377,12 +363,11 @@ const cargarEstados = async () => {
 /**
  * Carga en el formulario los datos del repactado seleccionado.
  *
- * En modo edición el campo Observaciones arranca siempre vacío para permitir
- * cargar una observación nueva: el historial de observaciones se consulta en el
- * modal de observaciones y el backend registra una nueva versión con lo enviado.
- * En modo solo lectura se conserva la observación actual del repactado.
+ * El campo Observaciones arranca siempre vacío para permitir cargar una
+ * observación nueva: el historial de observaciones se consulta en el modal de
+ * observaciones y el backend registra una nueva versión con lo enviado.
  *
- * @param {Object} datos Datos del repactado a mostrar o editar.
+ * @param {Object} datos Datos del repactado a editar.
  */
 const cargarDatosEdicion = (datos) => {
   const estado = estados.value.find((opc) => opc.estado === datos.estado)
@@ -398,9 +383,8 @@ const cargarDatosEdicion = (datos) => {
   form.inicioContrato = datos.inicioContrato ?? ''
   form.vencimientoContrato = datos.vencimientoContrato ?? ''
   form.situacion = datos.situacion ?? ''
-  // En edición no se precarga la observación anterior: debe iniciar vacía para
-  // cargar una nueva. En solo lectura se mantiene la observación actual.
-  form.observaciones = props.soloLectura ? (datos.observaciones ?? '') : ''
+  // No se precarga la observación anterior: debe iniciar vacía para cargar una nueva.
+  form.observaciones = ''
   form.comentario = datos.comentario ?? ''
   form.comentarioProp = datos.comentarioProp ?? ''
   form.apellidoNombre = datos.apellidoNombre ?? ''
@@ -424,7 +408,7 @@ const cargarDatosEdicion = (datos) => {
 let versionCarga = 0
 
 watch(
-  [() => props.show, () => props.repactadoData, () => props.soloLectura],
+  [() => props.show, () => props.repactadoData],
   async ([isShown]) => {
     if (!isShown) return
 
@@ -466,6 +450,8 @@ watch(
 /**
  * Abre la ficha completa de la propiedad asociada al repactado en una pestaña nueva.
  * Se usa una pestaña nueva para no perder el listado de repactados desde el que se abrió el modal.
+ *
+ * @returns {void}
  */
 const abrirPropiedadDetalle = () => {
   if (!form.propiedadId) {

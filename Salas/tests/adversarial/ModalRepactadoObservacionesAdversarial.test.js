@@ -12,6 +12,8 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/Services/api/Contrato/Repactado', () => ({
   getEstadosRepactado: vi.fn(),
   updateRepactado: vi.fn(),
+  obtenerConversacionRepactado: vi.fn(),
+  guardarMensajeConversacionRepactado: vi.fn(),
 }))
 
 vi.mock('@/components/base/BaseModal.vue', () => ({
@@ -31,7 +33,7 @@ vi.mock('@/components/base/BaseModal.vue', () => ({
 vi.mock('@/components/Atcl/Repactado/ConversacionRepactado.vue', () => ({
   default: {
     name: 'ConversacionRepactado',
-    props: ['repactadoId', 'activa', 'soloLectura'],
+    props: ['repactadoId', 'activa'],
     template: '<div class="conversacion-stub" />',
   },
 }))
@@ -79,6 +81,8 @@ describe('ModalRepactado observaciones - adversarial', () => {
     wrapper = undefined
     RepactadoApi.getEstadosRepactado.mockResolvedValue({ data: { data: estados } })
     RepactadoApi.updateRepactado.mockResolvedValue({ data: { data: { id: 7 } } })
+    RepactadoApi.obtenerConversacionRepactado.mockResolvedValue({ data: { data: [] } })
+    RepactadoApi.guardarMensajeConversacionRepactado.mockResolvedValue({ data: {} })
   })
 
   afterEach(() => {
@@ -174,43 +178,124 @@ describe('ModalRepactado observaciones - adversarial', () => {
     expect(enviado === null || String(enviado).trim() === '').toBe(true)
   })
 
-  it('modo solo lectura con observaciones null, undefined o cadena vacía deja el textarea vacío y deshabilitado', async () => {
-    for (const valor of [null, undefined, '']) {
-      await montar(baseRepactado({ observaciones: valor }), { soloLectura: true })
-      const textarea = wrapper.find('#rep-observaciones')
-      expect(textarea.element.value).toBe('')
-      expect(textarea.element.disabled).toBe(true)
-      wrapper.unmount()
-      wrapper = undefined
-    }
-  })
+  it('no existe un modo solo lectura: la prop heredada soloLectura no deshabilita campos ni precarga la observación anterior', async () => {
+    expect(Object.keys(ModalRepactado.props || {})).not.toContain('soloLectura')
 
-  it('modo solo lectura muestra el texto HTML como literal, sin botón Actualizar y Cerrar emite close', async () => {
-    const observacion = '<b>Ver como texto</b><script>window.__xssLectura = 1</script>'
-    await montar(baseRepactado({ observaciones: observacion }), { soloLectura: true })
+    await montar(baseRepactado({ observaciones: 'Observación anterior' }), { soloLectura: true })
 
     const textarea = wrapper.find('#rep-observaciones')
-    expect(textarea.element.value).toBe(observacion)
-    expect(wrapper.find('script').exists()).toBe(false)
-    expect(btnActualizar(wrapper)).toBeUndefined()
-    expect(RepactadoApi.updateRepactado).not.toHaveBeenCalled()
+    expect(textarea.element.value).toBe('')
+    expect(textarea.element.disabled).toBe(false)
+    expect(wrapper.text()).toContain('Editar Repactado')
+    expect(btnActualizar(wrapper)).toBeDefined()
+    expect(btnActualizar(wrapper).attributes('disabled')).toBeUndefined()
+    expect(btnCerrar(wrapper)).toBeUndefined()
 
-    await btnCerrar(wrapper).trigger('click')
-    expect(wrapper.emitted('close')).toHaveLength(1)
-  })
-
-  it('pasar de solo lectura a edición al reabrir limpia la observación mostrada y guarda null', async () => {
-    await montar(baseRepactado(), { soloLectura: true })
-    expect(wrapper.find('#rep-observaciones').element.value).toBe('Observación anterior')
-
-    await wrapper.setProps({ show: false })
-    await wrapper.setProps({ show: true, soloLectura: false })
-    await flushPromises()
-
-    expect(wrapper.find('#rep-observaciones').element.value).toBe('')
     await btnActualizar(wrapper).trigger('click')
     await flushPromises()
     expect(RepactadoApi.updateRepactado.mock.calls[0][0].observaciones_estado).toBeNull()
+  })
+
+  it('ningún campo editable queda deshabilitado en edición', async () => {
+    await montar(baseRepactado())
+
+    const editables = [
+      '#rep-estado',
+      '#rep-plazo',
+      '#rep-condicion',
+      '#rep-situacion',
+      '#rep-observaciones',
+      '#rep-cuentaCorriente',
+      '#rep-nuevo',
+    ]
+    for (const selector of editables) {
+      const campo = wrapper.find(selector)
+      expect(campo.exists()).toBe(true)
+      expect(campo.element.disabled).toBe(false)
+    }
+
+    const textareas = wrapper.findAll('textarea')
+    expect(textareas.length).toBeGreaterThanOrEqual(3)
+    for (const textarea of textareas) {
+      expect(textarea.element.disabled).toBe(false)
+    }
+  })
+
+  it('el footer nunca ofrece Cerrar y siempre muestra un único botón Guardar o Actualizar', async () => {
+    await montar(baseRepactado())
+    expect(btnCerrar(wrapper)).toBeUndefined()
+    expect(btnActualizar(wrapper)).toBeDefined()
+    const accionesEdicion = wrapper
+      .findAll('button')
+      .filter((b) => ['Guardar', 'Actualizar', 'Guardando...'].some((t) => b.text().includes(t)))
+    expect(accionesEdicion).toHaveLength(1)
+
+    wrapper.unmount()
+    wrapper = undefined
+
+    await montar(null)
+    expect(btnCerrar(wrapper)).toBeUndefined()
+    expect(wrapper.text()).toContain('Nuevo Repactado')
+    const accionesAlta = wrapper
+      .findAll('button')
+      .filter((b) => ['Guardar', 'Actualizar', 'Guardando...'].some((t) => b.text().includes(t)))
+    expect(accionesAlta).toHaveLength(1)
+    expect(accionesAlta[0].text()).toContain('Guardar')
+  })
+
+  it('el modal nunca pasa solo lectura a ConversacionRepactado aunque se intente forzar la prop', async () => {
+    await montar(baseRepactado(), { soloLectura: true })
+
+    const conversacion = wrapper.findComponent({ name: 'ConversacionRepactado' })
+    expect(conversacion.exists()).toBe(true)
+    expect(conversacion.props('repactadoId')).toBe(7)
+    expect(Object.keys(conversacion.props())).not.toContain('soloLectura')
+    expect(conversacion.attributes('solo-lectura')).toBeUndefined()
+    expect(conversacion.attributes('sololectura')).toBeUndefined()
+  })
+
+  it('ConversacionRepactado real no declara soloLectura y mantiene habilitado el formulario aunque la carga falle', async () => {
+    const { default: ConversacionReal } = await vi.importActual(
+      '@/components/Atcl/Repactado/ConversacionRepactado.vue'
+    )
+    expect(Object.keys(ConversacionReal.props || {})).not.toContain('soloLectura')
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    RepactadoApi.obtenerConversacionRepactado.mockRejectedValueOnce(new Error('500'))
+
+    const chat = mount(ConversacionReal, { props: { repactadoId: 7, activa: true } })
+    await flushPromises()
+
+    expect(chat.find('.chat-form').exists()).toBe(true)
+    expect(chat.find('#rep-chat-mensaje').element.disabled).toBe(false)
+    expect(chat.find('#rep-chat-quien').element.disabled).toBe(false)
+    await chat.find('#rep-chat-mensaje').setValue('Mensaje tras error')
+    expect(chat.find('[aria-label="Enviar mensaje"]').attributes('disabled')).toBeUndefined()
+    chat.unmount()
+  })
+
+  it('ConversacionRepactado real permite escribir mientras la conversación sigue cargando', async () => {
+    const { default: ConversacionReal } = await vi.importActual(
+      '@/components/Atcl/Repactado/ConversacionRepactado.vue'
+    )
+    let resolverCarga
+    RepactadoApi.obtenerConversacionRepactado.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolverCarga = resolve
+        })
+    )
+
+    const chat = mount(ConversacionReal, { props: { repactadoId: 7, activa: true } })
+    await flushPromises()
+
+    expect(chat.find('.chat-form').exists()).toBe(true)
+    expect(chat.find('#rep-chat-mensaje').element.disabled).toBe(false)
+    await chat.find('#rep-chat-mensaje').setValue('Mensaje durante carga')
+    expect(chat.find('[aria-label="Enviar mensaje"]').attributes('disabled')).toBeUndefined()
+
+    resolverCarga({ data: { data: [] } })
+    await flushPromises()
+    chat.unmount()
   })
 
   it('reabrir con otra referencia de repactadoData tras escribir limpia el campo y usa el nuevo id', async () => {

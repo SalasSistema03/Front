@@ -18,7 +18,7 @@ vi.mock('@/components/Atcl/Repactado/ModalRepactado.vue', () => ({
   default: {
     name: 'ModalRepactado',
     props: ['show', 'repactadoData'],
-    template: '<div class="modal-repactado" v-if="show" />',
+    template: '<div class="modal-repactado" v-if="show" :data-repactado-id="repactadoData?.id" />',
   },
 }))
 
@@ -61,6 +61,25 @@ describe('RepactadoView', () => {
     expect(modal.exists()).toBe(true)
     expect(modal.attributes('data-id')).toBe('31')
     expect(modal.attributes('data-origen')).toBe('repactado')
+  })
+
+  it('el lápiz abre el modal de edición con la fila seleccionada', async () => {
+    getRepactadoFiltrado.mockResolvedValue({
+      data: {
+        data: [{ id: 31, folio: 123, estado: 'Renegociado' }],
+      },
+    })
+
+    const wrapper = mount(RepactadoView)
+    await flushPromises()
+
+    const botonEditar = wrapper.find('[aria-label="Editar repactado"]')
+    await botonEditar.trigger('click')
+
+    const modal = wrapper.find('.modal-repactado')
+    expect(modal.exists()).toBe(true)
+    expect(modal.attributes('data-repactado-id')).toBe('31')
+    expect(wrapper.find('.modal-observacion').exists()).toBe(false)
   })
 
   it('muestra la leyenda de estados en el encabezado del listado', async () => {

@@ -18,7 +18,7 @@ vi.mock('@/Services/api/Contrato/Repactado', () => ({
 vi.mock('@/components/Atcl/Repactado/ConversacionRepactado.vue', () => ({
   default: {
     name: 'ConversacionRepactado',
-    props: ['repactadoId', 'activa', 'soloLectura'],
+    props: ['repactadoId', 'activa'],
     template: '<div class="conversacion-stub" />',
   },
 }))
@@ -98,7 +98,7 @@ describe('ModalRepactado observaciones con BaseModal real (Teleport) - adversari
     expect(RepactadoApi.updateRepactado.mock.calls[0][0].observaciones_estado).toBeNull()
   })
 
-  it('en modo solo lectura el textarea teleportado muestra la observación anterior y queda deshabilitado', async () => {
+  it('pasar soloLectura en el DOM real no abre modo lectura: textarea vacío y habilitado, sin Cerrar y con Actualizar', async () => {
     wrapper = mount(ModalRepactado, {
       props: { show: true, repactadoData: baseRepactado(), soloLectura: true },
     })
@@ -106,14 +106,44 @@ describe('ModalRepactado observaciones con BaseModal real (Teleport) - adversari
 
     const textarea = textareaEnBody()
     expect(textarea).not.toBeNull()
-    expect(textarea.value).toBe('Observación anterior')
-    expect(textarea.disabled).toBe(true)
-    expect(botonEnBody('Actualizar')).toBeUndefined()
-    expect(botonEnBody('Cerrar')).toBeDefined()
+    expect(textarea.value).toBe('')
+    expect(textarea.disabled).toBe(false)
+    expect(botonEnBody('Actualizar')).toBeDefined()
+    expect(botonEnBody('Cerrar')).toBeUndefined()
+    expect(document.body.querySelector('.modal-title').textContent).toContain('Editar Repactado')
 
-    botonEnBody('Cerrar').click()
-    await nextTick()
-    expect(wrapper.emitted('close')).toHaveLength(1)
+    const boton = botonEnBody('Actualizar')
+    boton.click()
+    await flushPromises()
+    expect(RepactadoApi.updateRepactado).toHaveBeenCalledTimes(1)
+    expect(RepactadoApi.updateRepactado.mock.calls[0][0].observaciones_estado).toBeNull()
+  })
+
+  it('en el DOM real todos los campos editables quedan habilitados y el footer solo tiene la acción Guardar/Actualizar', async () => {
+    wrapper = mount(ModalRepactado, {
+      props: { show: true, repactadoData: baseRepactado() },
+    })
+    await flushPromises()
+
+    const editables = [
+      '#rep-estado',
+      '#rep-plazo',
+      '#rep-condicion',
+      '#rep-situacion',
+      '#rep-observaciones',
+      '#rep-cuentaCorriente',
+      '#rep-nuevo',
+    ]
+    for (const selector of editables) {
+      const campo = document.body.querySelector(selector)
+      expect(campo).not.toBeNull()
+      expect(campo.disabled).toBe(false)
+    }
+
+    const botonesFooter = [...document.body.querySelectorAll('.modal-footer button')]
+    expect(botonesFooter).toHaveLength(1)
+    expect(botonesFooter[0].textContent).toContain('Actualizar')
+    expect(botonesFooter.some((b) => b.textContent.trim() === 'Cerrar')).toBe(false)
   })
 
   it('al desmontar el modal el Teleport se limpia del DOM', async () => {

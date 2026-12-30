@@ -19,14 +19,14 @@ vi.mock('@/components/Dpto/Resciciones/ModalObservacionesRescicion.vue', () => (
   default: {
     name: 'ModalObservacionesRescicion',
     props: ['show', 'id', 'origen'],
-    template: '<div class="modal-observacion" v-if="show" />',
+    template: '<div class="modal-observacion" v-if="show" :data-id="id" :data-origen="origen" />',
   },
 }))
 
 vi.mock('@/components/Atcl/Repactado/ConversacionRepactado.vue', () => ({
   default: {
     name: 'ConversacionRepactado',
-    props: ['repactadoId', 'activa', 'soloLectura'],
+    props: ['repactadoId', 'activa'],
     template: '<div class="conversacion-stub" />',
   },
 }))
@@ -170,5 +170,52 @@ describe('RepactadoView - flujo real de edición de observaciones (adversarial)'
     const payload = RepactadoApi.updateRepactado.mock.calls[0][0]
     expect(payload.observaciones_estado).toBeNull()
     expect(JSON.stringify(payload)).not.toContain('Escrita y abandonada')
+  })
+
+  it('el ojo de la tabla abre solo el modal de observaciones y nunca el de edición', async () => {
+    wrapper = mount(RepactadoView)
+    await flushPromises()
+
+    const ojos = wrapper.findAll('[aria-label="Ver observaciones"]')
+    expect(ojos).toHaveLength(2)
+    await ojos[0].trigger('click')
+    await flushPromises()
+
+    const observacion = wrapper.find('.modal-observacion')
+    expect(observacion.exists()).toBe(true)
+    expect(observacion.attributes('data-id')).toBe('11')
+    expect(observacion.attributes('data-origen')).toBe('repactado')
+
+    const modalEdicion = wrapper.findComponent({ name: 'ModalRepactado' })
+    expect(modalEdicion.props('show')).toBe(false)
+    expect(modalEdicion.props('repactadoData')).toBeNull()
+  })
+
+  it('el lápiz abre solo edición editable, nunca observaciones y sin forma de activar solo lectura', async () => {
+    wrapper = mount(RepactadoView)
+    await flushPromises()
+
+    await wrapper.findAll('[aria-label="Editar repactado"]')[0].trigger('click')
+    await flushPromises()
+
+    const modalEdicion = wrapper.findComponent({ name: 'ModalRepactado' })
+    expect(modalEdicion.props('show')).toBe(true)
+    expect(modalEdicion.props('repactadoData').id).toBe(11)
+    expect(Object.keys(modalEdicion.props())).not.toContain('soloLectura')
+    expect(wrapper.findComponent({ name: 'ModalObservacionesRescicion' }).props('show')).toBe(false)
+    expect(wrapper.find('.modal-observacion').exists()).toBe(false)
+
+    const textarea = textareaEnBody()
+    expect(textarea).not.toBeNull()
+    expect(textarea.disabled).toBe(false)
+    expect(textarea.value).toBe('')
+
+    expect(botonEnBody('Cerrar')).toBeUndefined()
+    expect(botonEnBody('Actualizar')).toBeDefined()
+
+    const conversacion = wrapper.findComponent({ name: 'ConversacionRepactado' })
+    expect(conversacion.exists()).toBe(true)
+    expect(Object.keys(conversacion.props())).not.toContain('soloLectura')
+    expect(conversacion.attributes('solo-lectura')).toBeUndefined()
   })
 })

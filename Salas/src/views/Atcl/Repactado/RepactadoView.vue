@@ -153,7 +153,7 @@
 
   </div>
 
-  <ModalRepactado :show="mostrarModal" :repactado-data="repactadoAEditar" :solo-lectura="modoSoloLectura"
+  <ModalRepactado :show="mostrarModal" :repactado-data="repactadoAEditar"
     @close="cerrarModal" @repactadoGuardado="recargarRepactados" />
   <ModalObservacionesRescicion :show="showModalObservacion" :id="repactadoObservadoId" origen="repactado"
     @close="cerrarModalObservacion" />
@@ -172,7 +172,6 @@ const { showError, showSuccess, showWarning, handleApiError } = useToast()
 
 const mostrarModal = ref(false)
 const repactadoAEditar = ref(null)
-const modoSoloLectura = ref(false)
 const showModalObservacion = ref(false)
 const repactadoObservadoId = ref(null)
 const meses = ref(['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'])
@@ -247,6 +246,15 @@ const nombresEmpresas = {
 // Repactados que actualmente se muestran en el listado.
 const repactados = ref([])
 
+/**
+ * Valida el período y la empresa, y solicita a la API los repactados del mes.
+ * Solo informa el resultado con toasts: no modifica el listado mostrado.
+ *
+ * @param {number|string} mes Mes a consultar (1 a 12).
+ * @param {number|string} anio Año a consultar.
+ * @param {number|string} empresa Empresa seleccionada (1 a 3).
+ * @returns {Promise<void>}
+ */
 const cargarRepactado = async (mes, anio, empresa) => {
   if (!validarEmpresa(empresa)) return
   if (!validarPeriodo(mes, anio)) return
@@ -267,7 +275,16 @@ const cargarRepactado = async (mes, anio, empresa) => {
   }
 }
 
-// Repactados ya cargados que se muestran en el listado.
+/**
+ * Valida los filtros y actualiza el listado con los repactados devueltos por la API.
+ * Si no hay resultados, vacía la tabla para no dejar filas de una consulta anterior.
+ *
+ * @param {number|string|null} folio Folio a filtrar; vacío para todo el período.
+ * @param {number|string} mes Mes a filtrar (1 a 12).
+ * @param {number|string} anio Año a filtrar.
+ * @param {number|string} empresa Empresa seleccionada (1 a 3).
+ * @returns {Promise<void>}
+ */
 const filtrarRepactado = async (folio, mes, anio, empresa) => {
   if (!validarEmpresa(empresa)) return
   if (!validarPeriodo(mes, anio)) return
@@ -293,22 +310,22 @@ const filtrarRepactado = async (folio, mes, anio, empresa) => {
 }
 
 
+/**
+ * Abre el modal de edición con la fila de repactado seleccionada.
+ *
+ * @param {Object} item Fila de repactado seleccionada.
+ */
 const editarRepactado = (item) => {
   repactadoAEditar.value = item
-  modoSoloLectura.value = false
   mostrarModal.value = true
 }
 
-const verRepactado = (item) => {
-  repactadoAEditar.value = item
-  modoSoloLectura.value = true
-  mostrarModal.value = true
-}
-
+/**
+ * Cierra el modal de edición y limpia la fila seleccionada.
+ */
 const cerrarModal = () => {
   mostrarModal.value = false
   repactadoAEditar.value = null
-  modoSoloLectura.value = false
 }
 
 /**

@@ -38,7 +38,7 @@
         </template>
       </div>
 
-      <div v-if="!soloLectura" class="chat-form mt-2">
+      <div class="chat-form mt-2">
         <select id="rep-chat-quien" class="form-select form-select-sm chat-quien" v-model="form.tipoPersona"
           :disabled="guardando" aria-label="Quién lo dijo">
           <option value="propietario">Propietario</option>
@@ -67,7 +67,6 @@ import {
 const props = defineProps({
   repactadoId: { type: [Number, String], default: null },
   activa: { type: Boolean, default: false },
-  soloLectura: { type: Boolean, default: false },
 })
 
 const mensajes = ref([])
@@ -141,6 +140,12 @@ const irAlUltimo = () => {
   if (areaChat.value) areaChat.value.scrollTop = areaChat.value.scrollHeight
 }
 
+/**
+ * Carga los mensajes del repactado y desplaza el chat al último mensaje.
+ * Ante un error limpia la conversación y muestra el mensaje de la API.
+ *
+ * @returns {Promise<void>}
+ */
 const cargarMensajes = async () => {
   if (!props.repactadoId) return
   cargando.value = true
@@ -159,6 +164,12 @@ const cargarMensajes = async () => {
   }
 }
 
+/**
+ * Envía el mensaje escrito ignorando espacios en los extremos y, si la API lo acepta,
+ * recarga la conversación. Los errores de validación del backend se muestran en `errorForm`.
+ *
+ * @returns {Promise<void>}
+ */
 const agregarMensaje = async () => {
   if (!puedeEnviar.value || guardando.value) return
   errorForm.value = ''
