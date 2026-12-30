@@ -75,11 +75,133 @@ describe('ModalRescicion', () => {
     expect(wrapper.find('#resc-fecha-verificacion').element.value).toBe('2026-05-01')
     expect(wrapper.find('#resc-verificado').element.value).toBe('3')
     expect(wrapper.find('#resc-fecha-cierre').element.value).toBe('2026-05-15')
-    expect(wrapper.find('#resc-observacion').element.value).toBe('Sin novedades')
+    // La observación anterior no se precarga: el modal arranca vacío para cargar una nueva.
+    expect(wrapper.find('#resc-observacion').element.value).toBe('')
 
     const opciones = wrapper.findAll('#resc-verificado option').map((o) => o.text())
     expect(opciones).toContain('jperez')
     expect(opciones).toContain('mlopez')
+  })
+
+  it('abre el textarea de observación vacío aunque rescicionData.observacion tenga texto', async () => {
+    const wrapper = mount(ModalRescicion, {
+      props: { show: true, rescicionData: { ...rescicion, observacion: 'Observación anterior con texto' } },
+    })
+    await flushPromises()
+
+    expect(wrapper.find('#resc-observacion').element.value).toBe('')
+  })
+
+  it('envía el texto de la observación nueva tal cual', async () => {
+    const wrapper = mount(ModalRescicion, {
+      props: { show: true, rescicionData: rescicion },
+    })
+    await flushPromises()
+
+    await wrapper.find('#resc-observacion').setValue('  Nueva observación  ')
+    const botonGuardar = wrapper.findAll('button').find((b) => b.text().includes('Guardar Cambios'))
+    await botonGuardar.trigger('click')
+    await flushPromises()
+
+    expect(RescicionApi.updateRescicion).toHaveBeenCalledWith(
+      expect.objectContaining({ observacion: '  Nueva observación  ' })
+    )
+  })
+
+  it('envía observacion null cuando está vacía', async () => {
+    const wrapper = mount(ModalRescicion, {
+      props: { show: true, rescicionData: rescicion },
+    })
+    await flushPromises()
+
+    const botonGuardar = wrapper.findAll('button').find((b) => b.text().includes('Guardar Cambios'))
+    await botonGuardar.trigger('click')
+    await flushPromises()
+
+    expect(RescicionApi.updateRescicion).toHaveBeenCalledWith(
+      expect.objectContaining({ observacion: null })
+    )
+  })
+
+  it('envía observacion null cuando contiene solo espacios', async () => {
+    const wrapper = mount(ModalRescicion, {
+      props: { show: true, rescicionData: rescicion },
+    })
+    await flushPromises()
+
+    await wrapper.find('#resc-observacion').setValue('    ')
+    const botonGuardar = wrapper.findAll('button').find((b) => b.text().includes('Guardar Cambios'))
+    await botonGuardar.trigger('click')
+    await flushPromises()
+
+    expect(RescicionApi.updateRescicion).toHaveBeenCalledWith(
+      expect.objectContaining({ observacion: null })
+    )
+  })
+
+  it('recarga el formulario al cambiar rescicionData con el modal abierto', async () => {
+    const wrapper = mount(ModalRescicion, {
+      props: { show: true, rescicionData: rescicion },
+    })
+    await flushPromises()
+
+    await wrapper.find('#resc-observacion').setValue('Borrador sin guardar')
+
+    const otraRescicion = {
+      id: 16,
+      folio: 54321,
+      fechaVerificacion: '2026-06-02',
+      verificadoId: 4,
+      verificado: 'mlopez',
+      fechaCierre: '2026-06-20',
+      observacion: 'Otra observación anterior',
+    }
+    await wrapper.setProps({ rescicionData: otraRescicion })
+    await flushPromises()
+
+    expect(wrapper.find('#resc-fecha-verificacion').element.value).toBe('2026-06-02')
+    expect(wrapper.find('#resc-verificado').element.value).toBe('4')
+    expect(wrapper.find('#resc-fecha-cierre').element.value).toBe('2026-06-20')
+    expect(wrapper.find('#resc-observacion').element.value).toBe('')
+  })
+
+  it('al reabrir el modal la observación vuelve a estar vacía', async () => {
+    const wrapper = mount(ModalRescicion, {
+      props: { show: true, rescicionData: rescicion },
+    })
+    await flushPromises()
+
+    await wrapper.find('#resc-observacion').setValue('Texto que no se guardó')
+
+    await wrapper.setProps({ show: false })
+    await flushPromises()
+    await wrapper.setProps({ show: true })
+    await flushPromises()
+
+    expect(wrapper.find('#resc-observacion').element.value).toBe('')
+    expect(wrapper.find('#resc-fecha-verificacion').element.value).toBe('2026-05-01')
+  })
+
+  it('envía null en fechas y verificado vacíos', async () => {
+    const wrapper = mount(ModalRescicion, {
+      props: {
+        show: true,
+        rescicionData: { id: 20, fechaVerificacion: '', verificadoId: '', fechaCierre: '', observacion: '' },
+      },
+    })
+    await flushPromises()
+
+    const botonGuardar = wrapper.findAll('button').find((b) => b.text().includes('Guardar Cambios'))
+    await botonGuardar.trigger('click')
+    await flushPromises()
+
+    expect(RescicionApi.updateRescicion).toHaveBeenCalledWith({
+      id: 20,
+      fecha_verificacion: null,
+      verificado: null,
+      fecha_cierre: null,
+      observacion: null,
+    })
   })
 
   it('envía los campos con el id de usuario seleccionado y emite rescicionGuardada', async () => {

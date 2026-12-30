@@ -96,6 +96,10 @@ const cargarUsuarios = async () => {
 /**
  * Completa el formulario con los datos de la rescisión seleccionada.
  *
+ * El campo Observación arranca siempre vacío para permitir cargar una
+ * observación nueva: el backend conserva la versión anterior en el historial
+ * y registra una nueva con el texto enviado.
+ *
  * @param {object|null} datos Fila del listado.
  */
 const cargarDatos = (datos) => {
@@ -103,23 +107,45 @@ const cargarDatos = (datos) => {
     fecha_verificacion: datos?.fechaVerificacion ?? '',
     verificado: datos?.verificadoId ?? '',
     fecha_cierre: datos?.fechaCierre ?? '',
-    observacion: datos?.observacion ?? '',
+    // No se precarga la observación anterior: debe iniciar vacía para cargar una nueva.
+    observacion: '',
   }
 }
 
+// Token de carga para descartar respuestas de usuarios que lleguen tarde
+// cuando el modal se cerró o cambió la rescisión mientras se resolvía la petición.
+let versionCarga = 0
+
 watch(
-  () => props.show,
-  async (isShown) => {
+  [() => props.show, () => props.rescicionData],
+  async ([isShown]) => {
     if (!isShown) return
 
-    cargarDatos(props.rescicionData)
+    const version = ++versionCarga
+    const rescicionActual = props.rescicionData
+
+    // El formulario se carga de forma sincrónica antes de esperar la carga de
+    // usuarios, para que no queden datos de la apertura anterior si el usuario
+    // guarda mientras la petición sigue pendiente.
+    cargarDatos(rescicionActual)
+
     await cargarUsuarios()
+
+    // Si el modal se cerró, se reabrió o cambió la rescisión durante el await,
+    // descartamos esta resolución para no pisar el estado más reciente.
+    if (version !== versionCarga) return
+    if (!props.show || props.rescicionData !== rescicionActual) return
   },
   { immediate: true }
 )
 
 /**
  * Envía los cuatro campos editables al endpoint updateRescicion.
+ *
+ * Una observación vacía o de solo espacios se envía como null para no
+ * registrar una versión sin contenido en el historial.
+ *
+ * @returns {Promise<void>}
  */
 const guardarCambios = async () => {
   if (!props.rescicionData?.id) {
@@ -130,12 +156,17 @@ const guardarCambios = async () => {
   guardando.value = true
 
   try {
+    const observacion =
+      typeof form.value.observacion === 'string' && form.value.observacion.trim()
+        ? form.value.observacion
+        : null
+
     const payload = {
       id: props.rescicionData.id,
       fecha_verificacion: form.value.fecha_verificacion || null,
       verificado: form.value.verificado === '' ? null : form.value.verificado,
       fecha_cierre: form.value.fecha_cierre || null,
-      observacion: form.value.observacion || null,
+      observacion,
     }
 
     const { data } = await updateRescicion(payload)

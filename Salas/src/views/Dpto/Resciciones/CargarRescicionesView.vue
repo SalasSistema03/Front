@@ -102,24 +102,14 @@
               <td>{{ item.verificado || '-' }}</td>
               <td>{{ formatDate(item.fechaCierre) || '-' }}</td>
               <td>
-                <div class="dropdown">
-                  <button class="btn btn-outline-primary btn-sm dropdown-toggle" type="button"
-                    data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false">
-                    Acciones
-                  </button>
-                  <ul class="dropdown-menu dropdown-menu-end">
-                    <li>
-                      <button type="button" class="dropdown-item" @click="editarRescicion(item)">
-                        <i class="bi bi-pencil-square me-2"></i>Editar
-                      </button>
-                    </li>
-                    <li>
-                      <button type="button" class="dropdown-item" @click="verObservaciones(item)">
-                        <i class="bi bi-eye me-2"></i>Ver observaciones
-                      </button>
-                    </li>
-                  </ul>
-                </div>
+                <button type="button" class="btn btn-outline-primary btn-sm px-2 py-1 shadow-sm me-1"
+                  title="Editar rescisión" aria-label="Editar rescisión" @click="editarRescicion(item)">
+                  <i class="bi bi-pencil-square"></i>
+                </button>
+                <button type="button" class="btn btn-outline-secondary btn-sm px-2 py-1 shadow-sm"
+                  title="Ver observaciones" aria-label="Ver observaciones" @click="verObservaciones(item)">
+                  <i class="bi bi-eye"></i>
+                </button>
               </td>
             </tr>
             <tr v-if="rescisiones.length === 0">
