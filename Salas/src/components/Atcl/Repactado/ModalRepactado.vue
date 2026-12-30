@@ -283,6 +283,15 @@ const valoresIniciales = {
 
 const form = reactive({ ...valoresIniciales })
 
+/**
+ * Convierte un valor numérico o de texto a número, contemplando formatos
+ * locales argentinos: coma como separador decimal y punto como separador de
+ * miles (por ejemplo "1.234,56" o "1.234"). Devuelve 0 si el valor está vacío
+ * o no puede interpretarse como número finito.
+ *
+ * @param {number|string|null|undefined} valor Valor a convertir.
+ * @returns {number} Número resultante o 0.
+ */
 const parseNumero = (valor) => {
   if (valor === null || valor === undefined || valor === '') return 0
   if (typeof valor === 'number') return Number.isFinite(valor) ? valor : 0
@@ -301,6 +310,13 @@ const parseNumero = (valor) => {
   return Number.isFinite(numero) ? numero : 0
 }
 
+/**
+ * Formatea un monto para mostrarlo con separador de miles y dos decimales en
+ * formato es-AR. Los valores vacíos o nulos se muestran como cadena vacía.
+ *
+ * @param {number|string|null|undefined} valor Monto a formatear.
+ * @returns {string} Monto formateado o cadena vacía.
+ */
 const formatearMonto = (valor) => {
   if (valor === null || valor === undefined || valor === '') return ''
 
@@ -314,12 +330,21 @@ const totalCalculado = computed(
   () => parseNumero(form.viejo) + parseNumero(form.cdoc) - parseNumero(form.reconocimiento)
 )
 
+/**
+ * Devuelve la fecha local actual en formato yyyy-mm-dd.
+ * Se compensa el desfasaje de zona horaria de `toISOString`, que trabaja en UTC,
+ * para que el día no se corra en horarios nocturnos.
+ *
+ * @returns {string} Fecha local en formato yyyy-mm-dd.
+ */
 const fechaHoy = () => {
   const hoy = new Date()
   const local = new Date(hoy.getTime() - hoy.getTimezoneOffset() * 60000)
   return local.toISOString().slice(0, 10)
 }
 
+// Al seleccionar un estado, si el repactado aún no tiene fecha de cierre se
+// asigna la fecha de hoy como cierre.
 watch(
   () => form.estadoId,
   (estadoId) => {
@@ -333,6 +358,12 @@ const resetForm = () => {
   Object.assign(form, valoresIniciales)
 }
 
+/**
+ * Carga el catálogo de estados de repactado desde la API.
+ * Si la petición falla, deja la lista vacía para no bloquear el modal.
+ *
+ * @returns {Promise<void>}
+ */
 const cargarEstados = async () => {
   try {
     const { data } = await getEstadosRepactado()
@@ -343,6 +374,16 @@ const cargarEstados = async () => {
   }
 }
 
+/**
+ * Carga en el formulario los datos del repactado seleccionado.
+ *
+ * En modo edición el campo Observaciones arranca siempre vacío para permitir
+ * cargar una observación nueva: el historial de observaciones se consulta en el
+ * modal de observaciones y el backend registra una nueva versión con lo enviado.
+ * En modo solo lectura se conserva la observación actual del repactado.
+ *
+ * @param {Object} datos Datos del repactado a mostrar o editar.
+ */
 const cargarDatosEdicion = (datos) => {
   const estado = estados.value.find((opc) => opc.estado === datos.estado)
 
@@ -357,7 +398,9 @@ const cargarDatosEdicion = (datos) => {
   form.inicioContrato = datos.inicioContrato ?? ''
   form.vencimientoContrato = datos.vencimientoContrato ?? ''
   form.situacion = datos.situacion ?? ''
-  form.observaciones = datos.observaciones ?? ''
+  // En edición no se precarga la observación anterior: debe iniciar vacía para
+  // cargar una nueva. En solo lectura se mantiene la observación actual.
+  form.observaciones = props.soloLectura ? (datos.observaciones ?? '') : ''
   form.comentario = datos.comentario ?? ''
   form.comentarioProp = datos.comentarioProp ?? ''
   form.apellidoNombre = datos.apellidoNombre ?? ''
@@ -376,18 +419,45 @@ const cargarDatosEdicion = (datos) => {
   form.nuevo = datos.nuevo ?? ''
 }
 
+// Token de carga para descartar respuestas de estados que lleguen tarde
+// cuando el modal se cerró o cambió el repactado mientras se resolvía la petición.
+let versionCarga = 0
+
 watch(
-  () => props.show,
-  async (isShown) => {
+  [() => props.show, () => props.repactadoData, () => props.soloLectura],
+  async ([isShown]) => {
     if (!isShown) return
 
-    tabActiva.value = 'datos'
-    await cargarEstados()
+    const version = ++versionCarga
+    const repactadoActual = props.repactadoData
 
-    if (props.repactadoData) {
-      cargarDatosEdicion(props.repactadoData)
+    // El formulario se reinicia/carga de forma sincrónica antes de esperar la
+    // carga de estados, para que no queden datos de la apertura anterior si el
+    // usuario guarda mientras la petición sigue pendiente.
+    tabActiva.value = 'datos'
+    if (repactadoActual) {
+      cargarDatosEdicion(repactadoActual)
     } else {
       resetForm()
+    }
+
+    await cargarEstados()
+
+    // Si el modal se cerró, se reabrió o cambió el repactado durante el await,
+    // descartamos esta resolución para no pisar el estado más reciente.
+    if (version !== versionCarga) return
+    if (!props.show || props.repactadoData !== repactadoActual) return
+    if (!repactadoActual) return
+
+    // Si el estado quedó vacío (porque los estados no estaban en memoria al
+    // cargar el formulario), se completa con el estado recién cargado sin
+    // sobreescribir lo que el usuario haya podido seleccionar mientras tanto.
+    if (!form.estadoId) {
+      const estado = estados.value.find((opc) => opc.estado === repactadoActual.estado)
+      const estadoId = estado?.id ?? repactadoActual.estadoId ?? ''
+      if (estadoId !== '') {
+        form.estadoId = estadoId
+      }
     }
   },
   { immediate: true }
@@ -406,6 +476,13 @@ const abrirPropiedadDetalle = () => {
   window.open(`/propiedad-detalle/${form.propiedadId}`, '_blank')
 }
 
+/**
+ * Valida el formulario y envía la actualización del repactado a la API.
+ * Al confirmarse emite `repactadoGuardado` con el repactado actualizado y
+ * `close`; los errores se informan mediante el toast de la aplicación.
+ *
+ * @returns {Promise<void>}
+ */
 const guardarRepactado = async () => {
   if (!form.id) {
     showError('No hay un repactado cargado para actualizar.')
@@ -427,7 +504,10 @@ const guardarRepactado = async () => {
       plazo_y_actualizacion_contrato: form.plazoActualizacion || null,
       condicion: form.condicion || null,
       situacion: form.situacion || null,
-      observaciones_estado: form.observaciones || null,
+      // Una observación vacía o de solo espacios se envía como null para no
+      // registrar una versión sin contenido en el historial.
+      observaciones_estado:
+        typeof form.observaciones === 'string' && form.observaciones.trim() ? form.observaciones : null,
       comentario_inq: form.comentario || null,
       comentario_prop: form.comentarioProp || null,
       nuevo_valor_alquiler: form.nuevo === '' ? null : parseNumero(form.nuevo),
