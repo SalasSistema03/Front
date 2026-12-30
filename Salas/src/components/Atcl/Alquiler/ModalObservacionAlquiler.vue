@@ -125,7 +125,7 @@
             <div class="tab-pane fade" :class="{ 'show active': activeTab === 'contrato' }" id="contratos-nuevos"
               role="tabpanel" aria-labelledby="contratos-nuevos-tab">
 
-              <div v-if="historialContratoNuevos.length == 0" class="text-center text-muted py-5">
+              <div v-if="contratosNuevosFiltrados.length == 0" class="text-center text-muted py-5">
 
                 <i class="bi bi-file-earmark-plus fs-1 d-block mb-3"></i>
 
@@ -150,11 +150,11 @@
                   </thead>
 
                   <tbody>
-                    <tr v-for="item in historialContratoNuevos" :key="item.id">
+                    <tr v-for="item in contratosNuevosFiltrados" :key="item.id">
                       <!--    {{ item }} -->
                       <td>{{ item.fecha_carga }}</td>
                       <td>{{ item.nombre_estado }}</td>
-                      <td>{{ item.observaciones }}</td>
+                      <td>{{ observacionFila(item) }}</td>
                       <td>{{ item.nombre_usuario }}</td>
                     </tr>
                   </tbody>
@@ -355,13 +355,19 @@ let solicitudActual = 0
 
 /**
  * Obtiene el texto de observación de una fila, aceptando `observacion` u `observaciones`.
+ * Devuelve el primer valor con contenido real (no vacío ni solo espacios); si
+ * ambos faltan o están en blanco, devuelve una cadena vacía.
  *
  * @param {object} item Fila de observación.
  * @returns {string}
  */
 const observacionFila = (item) => {
-  if (typeof item?.observacion === 'string') return item.observacion
-  if (typeof item?.observaciones === 'string') return item.observaciones
+  if (typeof item?.observacion === 'string' && item.observacion.trim() !== '') {
+    return item.observacion
+  }
+  if (typeof item?.observaciones === 'string' && item.observaciones.trim() !== '') {
+    return item.observaciones
+  }
   return ''
 }
 
@@ -369,6 +375,14 @@ const observacionFila = (item) => {
  * Conserva solo las filas que contienen una observación con texto no vacío.
  */
 const tieneObservacion = (item) => observacionFila(item).trim() !== ''
+/**
+ * Filas de Contratos Nuevos que tienen observación cargada (igual que las
+ * pestañas Repactado, Rescisión y Renovaciones). El template usa este
+ * computed tanto para el estado vacío como para las filas de la tabla.
+ */
+const contratosNuevosFiltrados = computed(() =>
+  historialContratoNuevos.value.filter(tieneObservacion)
+)
 const repactadosFiltrados = computed(() => historialRepactados.value.filter(tieneObservacion))
 const rescisionesFiltradas = computed(() => historialResciciones.value.filter(tieneObservacion))
 const renovacionesFiltradas = computed(() => historialRenovaciones.value.filter(tieneObservacion))

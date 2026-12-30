@@ -137,6 +137,132 @@ describe('ModalObservacionAlquiler', () => {
     expect(filasRescicion[0].text()).toContain('jperez')
   })
 
+  it('en Contratos Nuevos oculta filas con observaciones null, vacías o solo espacios y muestra las que tienen texto', async () => {
+    getHistorialReservaAlquiler.mockResolvedValueOnce({
+      data: {
+        resultado: [],
+        historialContratoNuevos: [
+          {
+            id: 10,
+            fecha_carga: '2026-12-11 09:00:00',
+            nombre_estado: 'Activo',
+            observaciones: 'Firma pendiente',
+            nombre_usuario: 'mlopez',
+          },
+          { id: 11, fecha_carga: '2026-12-12 10:00:00', nombre_estado: 'Activo', observaciones: null, nombre_usuario: 'alopez' },
+          { id: 12, fecha_carga: '2026-12-13 11:00:00', nombre_estado: 'Activo', observaciones: '', nombre_usuario: 'jperez' },
+          { id: 13, fecha_carga: '2026-12-14 12:00:00', nombre_estado: 'Activo', observaciones: '   ', nombre_usuario: 'mlopez' },
+          {
+            id: 14,
+            fecha_carga: '2026-12-15 13:00:00',
+            nombre_estado: 'Reservado',
+            observaciones: 'Ingresa al sector Contratos Nuevos',
+            nombre_usuario: 'jperez',
+          },
+        ],
+        historialDptoNuevos: [],
+        historialRepactados: [],
+        historialResciciones: [],
+      },
+    })
+
+    const wrapper = mount(ModalObservacionAlquiler, {
+      props: { show: true, sector: 'contrato', observacion: '20' },
+    })
+    await flushPromises()
+
+    expect(wrapper.find('#contratos-nuevos-tab').classes()).toContain('active')
+    const filas = wrapper.findAll('#contratos-nuevos tbody tr')
+    expect(filas).toHaveLength(2)
+    expect(filas[0].text()).toContain('Firma pendiente')
+    expect(filas[0].text()).toContain('mlopez')
+    expect(filas[1].text()).toContain('Ingresa al sector Contratos Nuevos')
+    expect(filas[1].text()).toContain('jperez')
+    expect(wrapper.find('#contratos-nuevos').text()).not.toContain('Aquí se mostrará la información de los contratos nuevos.')
+  })
+
+  it('en Contratos Nuevos muestra el estado vacío si todas las filas tienen observación vacía', async () => {
+    getHistorialReservaAlquiler.mockResolvedValueOnce({
+      data: {
+        resultado: [],
+        historialContratoNuevos: [
+          { id: 10, fecha_carga: '2026-12-11 09:00:00', nombre_estado: 'Activo', observaciones: null, nombre_usuario: 'mlopez' },
+          { id: 11, fecha_carga: '2026-12-12 10:00:00', nombre_estado: 'Activo', observaciones: '', nombre_usuario: 'alopez' },
+          { id: 12, fecha_carga: '2026-12-13 11:00:00', nombre_estado: 'Activo', observaciones: '   ', nombre_usuario: 'jperez' },
+        ],
+        historialDptoNuevos: [],
+        historialRepactados: [],
+        historialResciciones: [],
+      },
+    })
+
+    const wrapper = mount(ModalObservacionAlquiler, {
+      props: { show: true, sector: 'contrato', observacion: '21' },
+    })
+    await flushPromises()
+
+    expect(wrapper.find('#contratos-nuevos table').exists()).toBe(false)
+    expect(wrapper.find('#contratos-nuevos tbody tr').exists()).toBe(false)
+    expect(wrapper.find('#contratos-nuevos').text()).toContain(
+      'Aquí se mostrará la información de los contratos nuevos.',
+    )
+  })
+
+  it('en Contratos Nuevos lee observacion u observaciones con texto real y oculta filas con ambas vacías', async () => {
+    getHistorialReservaAlquiler.mockResolvedValueOnce({
+      data: {
+        resultado: [],
+        historialContratoNuevos: [
+          {
+            id: 20,
+            fecha_carga: '2026-12-17 09:00:00',
+            nombre_estado: 'Activo',
+            observacion: 'Texto en observacion',
+            nombre_usuario: 'mlopez',
+          },
+          {
+            id: 21,
+            fecha_carga: '2026-12-18 10:00:00',
+            nombre_estado: 'Reservado',
+            observacion: '   ',
+            observaciones: 'Texto en observaciones',
+            nombre_usuario: 'alopez',
+          },
+          {
+            id: 22,
+            fecha_carga: '2026-12-19 11:00:00',
+            nombre_estado: 'Activo',
+            observacion: '   ',
+            observaciones: '   ',
+            nombre_usuario: 'jperez',
+          },
+          {
+            id: 23,
+            fecha_carga: '2026-12-20 12:00:00',
+            nombre_estado: 'Activo',
+            observacion: null,
+            observaciones: '',
+            nombre_usuario: 'jperez',
+          },
+        ],
+        historialDptoNuevos: [],
+        historialRepactados: [],
+        historialResciciones: [],
+      },
+    })
+
+    const wrapper = mount(ModalObservacionAlquiler, {
+      props: { show: true, sector: 'contrato', observacion: '22' },
+    })
+    await flushPromises()
+
+    const filas = wrapper.findAll('#contratos-nuevos tbody tr')
+    expect(filas).toHaveLength(2)
+    expect(filas[0].findAll('td')[2].text()).toBe('Texto en observacion')
+    expect(filas[1].findAll('td')[2].text()).toBe('Texto en observaciones')
+    expect(wrapper.find('#contratos-nuevos').text()).not.toContain('jperez')
+  })
+
   it('muestra estado vacío y limpia las listas al cerrar o si falla la API', async () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
     getHistorialReservaAlquiler.mockResolvedValueOnce({

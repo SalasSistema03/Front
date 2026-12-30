@@ -238,28 +238,14 @@
 
                 <!-- Acciones -->
                 <td>
-                  <div class=" ">
-                    <button class="btn btn-secondary btn-sm p-0" type="button" data-bs-toggle="dropdown"
-                      aria-expanded="false" title="Acciones">
-                      <i class="bi bi-three-dots-vertical"></i>
-                    </button>
-                    <ul class="dropdown-menu lista-mas-opciones-impuestos">
-                      <li>
-                        <button type="button" class="dropdown-item text-options-impuestos_lista"
-                          @click="abrirModalContrato(item)">
-                          <i class="bi bi-pencil me-2"></i>
-                          Editar
-                        </button>
-                      </li>
-                      <li>
-                        <button type="button" class="dropdown-item text-options-impuestos_lista"
-                          @click="abrirModalObservacionesContrato(item)">
-                          <i class="bi bi-chat-left-text me-2"></i>
-                          Observaciones
-                        </button>
-                      </li>
-                    </ul>
-                  </div>
+                  <button type="button" class="btn btn-outline-primary btn-sm px-2 py-1 shadow-sm me-1"
+                    title="Editar contrato" aria-label="Editar contrato" @click="abrirModalContrato(item)">
+                    <i class="bi bi-pencil-square"></i>
+                  </button>
+                  <button type="button" class="btn btn-outline-secondary btn-sm px-2 py-1 shadow-sm"
+                    title="Ver observaciones" aria-label="Ver observaciones" @click="abrirModalObservacionesContrato(item)">
+                    <i class="bi bi-eye"></i>
+                  </button>
                 </td>
 
               </tr>

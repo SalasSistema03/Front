@@ -74,13 +74,13 @@
               <th>Estado</th>
               <th>Cierre Repactado</th>
               <th>Gestor</th>
-              <th>PEDIDO DE DOCUMENTACIÓN</th>
-              <th>DOCUMENTACIÓN COMPLETA</th>
-              <th>PRE APROBACIÓN</th>
-              <th>CONFECCIÓN DE CONTRATO</th>
-              <th>ESTADO DE LA CARPETA</th>
-              <th>CONDICIÓN</th>
-              <th>SITUACIÓN</th>
+              <th>Pedido de Documentaion</th>
+              <th>Documentación Completa</th>
+              <th>Pre Aprobación</th>
+              <th>Confección de Contrato</th>
+              <th>Estado</th>
+              <th>Condición</th>
+              <th>Situacion</th>
               <th class="acciones-tasaciones">ACCIONES</th>
             </tr>
           </thead>

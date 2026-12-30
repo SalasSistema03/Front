@@ -378,8 +378,11 @@ const normalizarTipoContrato = (valor) => {
  * o, si falta, se deriva como precio × meses cuando ambos son
  * finitos y no vacíos.
  *
- * @param {object|null} contrato
- * @returns {object}
+ * Las observaciones no se precargan: el campo arranca vacío para registrar
+ * una observación nueva; el historial se consulta en el modal de observaciones.
+ *
+ * @param {object|null} contrato Contrato con proceso, historial y sellado vinculado.
+ * @returns {object} Estado inicial de los campos del formulario (con `observaciones` vacío).
  */
 const getFormFromContrato = (contrato) => {
   const hc = contrato?.historial_estado_contrato
@@ -434,7 +437,7 @@ const getFormFromContrato = (contrato) => {
     tipo_contrato: normalizarTipoContrato(sellado?.tipo_contrato),
     inquilino_propietario: normalizarInforme(sellado?.inq_prop),
     cuotas: hc?.cuotas_ga ?? '',
-    observaciones: hc?.observaciones ?? '',
+    observaciones: '',
   }
 }
 
@@ -470,6 +473,20 @@ watch(
     form.value = getFormFromContrato(newContrato)
   },
   { immediate: true },
+)
+
+// Al reabrir el modal (show pasa a true) se reinicia el formulario desde el
+// contrato actual para descartar ediciones previas sin guardar (por ejemplo,
+// observaciones tipeadas) cuando el padre conserva la misma referencia de
+// contrato al cerrar y volver a abrir; el watch de `contrato` no se dispara
+// en ese caso y el campo quedaría con el valor viejo.
+watch(
+  () => props.show,
+  (show) => {
+    if (show) {
+      form.value = getFormFromContrato(props.contrato)
+    }
+  },
 )
 
 const formatearFolio = (folios) => {

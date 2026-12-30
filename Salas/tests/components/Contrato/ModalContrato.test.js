@@ -157,6 +157,146 @@ describe('ModalContrato', () => {
     expect(emitado[1][0].monto_contrato).toBe(1800000)
   })
 
+  it('10. no precarga la observación anterior: el textarea arranca vacío aunque el histórico tenga texto', async () => {
+    const contrato = baseContrato({
+      id_historial_estado_contrato: 55,
+      historial_estado_contrato: {
+        id_estado: 3,
+        observaciones: 'Ingresa al sector Contratos Nuevos',
+      },
+    })
+    await montar(contrato)
+
+    expect(wrapper.vm.form.observaciones).toBe('')
+    expect(wrapper.find('textarea').element.value).toBe('')
+  })
+
+  it('11. al escribir una observación nueva y guardar emite solo la nueva, no la anterior', async () => {
+    const contrato = baseContrato({
+      id_historial_estado_contrato: 55,
+      historial_estado_contrato: {
+        id_estado: 3,
+        observaciones: 'Ingresa al sector Contratos Nuevos',
+      },
+    })
+    await montar(contrato)
+
+    await wrapper.find('textarea').setValue('Observación nueva')
+    await btnGuardar(wrapper).trigger('click')
+    await flushPromises()
+
+    const emitado = wrapper.emitted('guardar')
+    expect(emitado).toHaveLength(1)
+    expect(emitado[0][0].observaciones).toBe('Observación nueva')
+    expect(emitado[0][0].id_proceso).toBe(7)
+    expect(emitado[0][0].id_historial).toBe(55)
+  })
+
+  it('12. si no se escribe nada en un estado que no exige observación emite observaciones vacío', async () => {
+    const contrato = baseContrato({
+      id_historial_estado_contrato: 55,
+      historial_estado_contrato: {
+        id_estado: 3,
+        observaciones: 'Ingresa al sector Contratos Nuevos',
+      },
+    })
+    await montar(contrato)
+
+    await btnGuardar(wrapper).trigger('click')
+    await flushPromises()
+
+    expect(mocks.showError).not.toHaveBeenCalled()
+    const emitado = wrapper.emitted('guardar')
+    expect(emitado).toHaveLength(1)
+    expect(emitado[0][0].observaciones).toBe('')
+  })
+
+  it('13. al cambiar la prop contrato con otro histórico el campo vuelve a quedar vacío', async () => {
+    const contratoA = baseContrato({
+      id: 7,
+      historial_estado_contrato: {
+        id_estado: 3,
+        observaciones: 'Ingresa al sector Contratos Nuevos',
+      },
+    })
+    await montar(contratoA)
+    await wrapper.find('textarea').setValue('Escrita manualmente')
+    expect(wrapper.vm.form.observaciones).toBe('Escrita manualmente')
+
+    const contratoB = baseContrato({
+      id: 8,
+      historial_estado_contrato: {
+        id_estado: 3,
+        observaciones: 'Otra observación histórica',
+      },
+    })
+    await wrapper.setProps({ contrato: contratoB })
+    await flushPromises()
+
+    expect(wrapper.vm.form.observaciones).toBe('')
+    expect(wrapper.find('textarea').element.value).toBe('')
+  })
+
+  it('14. al reabrir el modal con la misma referencia de contrato reinicia observaciones y el resto de los campos', async () => {
+    const contrato = baseContrato({
+      id: 7,
+      meses_contrato: 12,
+      precio_alquiler: 90000,
+      historial_estado_contrato: {
+        id_estado: 3,
+        observaciones: 'Ingresa al sector Contratos Nuevos',
+      },
+    })
+    await montar(contrato)
+    await wrapper.find('textarea').setValue('Escrita antes de cerrar')
+    await wrapper.find('input[type="number"]').setValue('1')
+    expect(wrapper.vm.form.observaciones).toBe('Escrita antes de cerrar')
+
+    await wrapper.setProps({ show: false })
+    await wrapper.setProps({ show: true, contrato })
+    await flushPromises()
+
+    expect(wrapper.vm.form.observaciones).toBe('')
+    expect(wrapper.find('textarea').element.value).toBe('')
+    expect(wrapper.vm.form.precio_alquiler).toBe(90000)
+    expect(wrapper.vm.form.cant_meses).toBe(12)
+    expect(wrapper.vm.form.monto_contrato).toBe(1080000)
+
+    await btnGuardar(wrapper).trigger('click')
+    await flushPromises()
+
+    const emitado = wrapper.emitted('guardar')
+    expect(emitado).toHaveLength(1)
+    expect(emitado[0][0].observaciones).toBe('')
+    expect(emitado[0][0].observaciones).not.toBe('Escrita antes de cerrar')
+  })
+
+  it('15. tras cerrar y reabrir con la misma referencia, guarda solo la observación nueva escrita', async () => {
+    const contrato = baseContrato({
+      id: 7,
+      historial_estado_contrato: {
+        id_estado: 3,
+        observaciones: 'Ingresa al sector Contratos Nuevos',
+      },
+    })
+    await montar(contrato)
+    await wrapper.find('textarea').setValue('Observación descartada')
+
+    await wrapper.setProps({ show: false })
+    await wrapper.setProps({ show: true, contrato })
+    await flushPromises()
+
+    expect(wrapper.find('textarea').element.value).toBe('')
+    await wrapper.find('textarea').setValue('Observación reabierta')
+    await btnGuardar(wrapper).trigger('click')
+    await flushPromises()
+
+    const emitado = wrapper.emitted('guardar')
+    expect(emitado).toHaveLength(1)
+    expect(emitado[0][0].observaciones).toBe('Observación reabierta')
+    expect(emitado[0][0].observaciones).not.toBe('Observación descartada')
+  })
+
   it('9. contrato sin registro_sellado no rompe al abrir ni al guardar y no inventa valores', async () => {
     const contrato = baseContrato({
       id: 9,
